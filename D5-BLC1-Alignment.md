@@ -40,8 +40,8 @@ Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --
 | 何 | 場所 |
 |---|---|
 | 収束表 | `/group/had/sks/Users/sryuta/tmp/d5_align/d5_pos_summary_<runs>.txt` |
-| 測定の PDF | `results/img/runXXXXX/d5_pos_review_runXXXXX.pdf` |
-| 確認の PDF | `results/img/runXXXXX/d5_plane_resi_qa_runXXXXX.pdf` |
+| 測定の PDF | `results/img/runXXXXX/d5_pos_review_runXXXXX_<Pi|K|All>.pdf` |
+| 確認の PDF | `results/img/runXXXXX/d5_plane_resi_qa_runXXXXX_<Pi|K|All>.pdf` |
 | BLC2 基準の D5（使い捨て） | `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/runXXXXX/runXXXXX_D5_<S>_bc1reso.root` |
 | DCGEO のバックアップ | `/group/had/sks/Users/sryuta/backup/dcgeo_d5pos_<日時>/` |
 
