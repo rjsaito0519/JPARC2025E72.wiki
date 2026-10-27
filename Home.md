@@ -14,6 +14,7 @@ flowchart LR
 | Hodo | hdprm → t0 → hdphc | [[Hodoscope-Calibration]] |
 | DC | t0 → drift → resi ⇄ reso | [[DC-Calibration]] |
 | D5 | ref ⇄ pos、運動量は FTOF | [[D5]] |
+| TPC | phase ⇄ offset、drift、gain | [[TPC-Calibration]] |
 | TPC 位置 | 残差 → 運動量を緩く拘束 → HSFLDCALIB | [[TPC-Position-Correction]] |
 
 1 段の形: `create_runlist.py`（conf・runlist）→ `myrun.py`（decode）→ `run_*.py`（fit → param 更新）。suffix と param の決まり方は [[Decode-and-Runlist]]。
