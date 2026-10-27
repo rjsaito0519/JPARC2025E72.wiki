@@ -13,7 +13,7 @@ run_tpc.py <root> {phase,offset,gain,drift} [オプション]
 | `drift` | layer ごとのドリフト速度 | aty 2 の p1（y = (t − p0)·p1） | offset と同じ |
 | `gain` | パッドごとの gain（dE の MPV を目標値にそろえる） | aty 0 の p1 | `TPCCl_dE_*` のヒストを含む DST、`--tree` なら `runNNNNN_TPCHelix.root` の tpc tree |
 
-- run 番号は入力 ROOT の `tpc/run_number`（無ければファイル名の `runNNNNN`）から取る。複数 run を hadd した入力では `--run N` で更新する run を指定する。
+- run 番号は入力 ROOT の `tpc/run_number` のいちばん小さい値（無ければファイル名の `runNNNNN`）。複数 run を hadd した入力では、いちばん小さい run の TPCPRM を更新する。
 - `--debug`: fit と QA の PDF だけ作り、TPCPRM を書かない（phase は `--debug` でも `TpcPhase_NNNNN.root` は書く）。
 - QA の PDF は `results/img/runNNNNN/`。
 - サブコマンドに関係ないオプションはエラーになる。
@@ -43,7 +43,6 @@ flowchart LR
 |---|---|---|---|
 | 共通 | `--mode hit\|trk`（gain 以外） | どちらのヒストを使うか | hit |
 | | `--threshold N`（phase 以外） | 較正に使うヒストのエントリー数の下限（offset・gain はパッド、drift は layer） | offset 10、gain 20、drift 100000 |
-| | `--run N` | hadd した入力で、更新する run | 入力から読む |
 | | `--debug` | param を書かない | |
 | phase | `--rebin N` | 時計の軸をまとめてから profile を取る | なし |
 | | `--ofs-update` | 位相の fit の定数項を、CoBo ごとの一律の時間オフセットとして p0 に入れる（中心の枠は除く） | なし |
