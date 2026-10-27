@@ -45,6 +45,8 @@ Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --
 | BLC2 基準の D5（使い捨て） | `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/runXXXXX/runXXXXX_D5_<S>_bc1reso.root` |
 | DCGEO のバックアップ | `/group/had/sks/Users/sryuta/backup/dcgeo_d5pos_<日時>/` |
 
+UserParam に `D5WireResiExclusive 0` を入れると D5 の decode が約 3 倍速くなる（D5 の結果は同じ）。ただし確認の PDF の exclusive・pull が出なくなるので、位置合わせの周回では入れない。
+
 ## 確認の PDF で見るもの
 
 - 各チェンバー単体の fit の残差（面ごとの芯の平均が 0）

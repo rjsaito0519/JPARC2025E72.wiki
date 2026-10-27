@@ -27,6 +27,7 @@ BLC1 の入射状態 (x, u, y, v) と δ の 5 パラメータを、BLC1 と BLC
 ```
 
 - BLC2 の予測は行列で D5ZOut まで運んで、そこから直線でワイヤーの z へ。
+- 組に使う BLC の飛跡: χ²/NDF < BLC1 50、BLC2 20（UserParam `D5MaxBlc1Chi2Ndf` / `D5MaxBlc2Chi2Ndf`）。BcIn・BcOut 単体の χ²/NDF は山が 1 より大きい（BLC1 約 12、BLC2 約 4。run 2580）。
 - BLC1 と BLC2 の組を `d5_fit_chi2_ndf` の昇順で並べ、`d5_pair_rank` = 0 がいちばんよい組。
 - 主なブランチ: `d5_fit_x0/u0/y0/v0`、`d5_delta`、`d5_momentum`、`d5_fit_chi2_ndf`、`d5_mtxout_x/u/y/v`。
 
