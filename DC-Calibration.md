@@ -50,4 +50,4 @@ BcIn と BcOut それぞれについて:
 
 ## このあと
 
-BcIn・BcOut の単体較正のあと、D5 転送行列を通して BLC1 の位置を BLC2 に合わせる → [[D5 による BLC1 の位置合わせ|D5-BLC1-Alignment]]。
+BcIn・BcOut の単体較正のあと、D5 転送行列を通して BLC1 の位置を BLC2 に合わせる → [[D5]]。
