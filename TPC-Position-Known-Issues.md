@@ -32,6 +32,10 @@ drift（`run_tpc.py drift`）は layer ごとに残差 ResY を y の 1 次式�
 
 同じ公称運動量で、極性 + の run は − の run より mom0/p_beam が 5〜11 % 高い。ビームラインの磁石で極性ごとに |p| が違ってもおかしくないので、補正の拘束には使っていない（`--momentum-constraint charge-pair` は使わない）。
 
+## ビーム貫通の DST の時間の較正（TODO）
+
+今の補正に使ったビーム貫通 2489〜2537 の Helix の DST は、TPC の時間の param に `TPCParam_example` を使っていて、CoBo の phase の補正が入っていない（phase の行は A = 0）。多パイオン 2601〜2607 と K run は run ごとの param。次に補正を作り直すときは、使う DST の phase を少なくとも合わせてから作る。
+
 ## 補正していないところ
 
 | どこ | 理由 |
