@@ -8,13 +8,13 @@ run_tpc.py <root> {phase,offset,gain,drift} [オプション]
 
 | コマンド | 何を決める | TPCPRM の行 | 入力 |
 |---|---|---|---|
-| `phase` | CoBo ごとの時計の位相のずれ（`param/TPCPHASE/TpcPhase_NNNNN.root`） | aty 3（CoBo ごと） | `runNNNNN_TPCHitBcOut.root` |
+| `phase` | CoBo ごとの時計の位相のずれ（1 段の段差） | aty 3（CoBo ごと） | hit: `runNNNNN_TPCHitBcOut.root`、trk: `TPCTrk_ResY_vs_ClockTime_*` を含む DST |
 | `offset` | パッドごとの時間オフセット p0 | aty 2 の p0 | hit: `runNNNNN_TPCHitBcOut.root`、trk: `TPCTrk_ResY_*` のヒストを含む DST（例 `runNNNNN_TPCHelix.root`） |
 | `drift` | layer ごとのドリフト速度 | aty 2 の p1（y = (t − p0)·p1） | offset と同じ |
 | `gain` | パッドごとの gain（dE の MPV を目標値にそろえる） | aty 0 の p1 | `TPCCl_dE_*` のヒストを含む DST、`--tree` なら `runNNNNN_TPCHelix.root` の tpc tree |
 
 - run 番号は入力 ROOT の `tpc/run_number` のいちばん小さい値（無ければファイル名の `runNNNNN`）。複数 run を hadd した入力では、いちばん小さい run の TPCPRM を更新する。
-- `--debug`: fit と QA の PDF だけ作り、TPCPRM を書かない（phase は `--debug` でも `TpcPhase_NNNNN.root` は書く）。
+- `--debug`: fit と QA の PDF だけ作り、param を書かない（phase の fit の結果は `results/root/runNNNNN/runNNNNN_TpcPhase_debug.root`）。
 - QA の PDF は `results/img/runNNNNN/`。
 - サブコマンドに関係ないオプションはエラーになる。
 
@@ -36,6 +36,20 @@ flowchart LR
 - hit: BcOut の飛跡に合わせたヒット（`TPCHitBcOut`）。trk: TPC 自身の飛跡（`TPCTracking`）。
 - offset は hit で `--threshold 100`、trk で `--threshold 50`、どちらも `--ave`。phase は `--rebin 2`。
 - gain は自動の反復に入っていない（手で流す）。
+
+## phase の中身
+
+`RawClock` のヒスト（位相の補正を外した ResY vs CoBo の clock）から、CoBo ごとに段差を 1 つ決める。
+
+1. clock ごとの ResY の中心を Δclock = −ResY / v_drift [ns] にする（v_drift は TPCPRM の CoBo 平均）。
+2. 段差の位置 t の初期値 ± 20 ns の点で、c0 + A·Freq((clock − t)/w) を fit する（w は 0.1 ns に固定）。
+3. 1 回目の fit からの残差が、残差の中央値 ± 5 × 1.4826 × MAD を超えた点（ガウス fit の失敗など）を外して fit し直す。
+4. (A, t, w = 0.001 ns) を TPCPRM の aty 3 に書く。analyzer はこの行だけを使い、補正後の clock = clock + A·Freq((clock − t)/w)。`param/TPCPHASE/TpcPhase_NNNNN.root` は fit の記録と QA 用。
+5. `--ofs-update` のときは c0 を CoBo 一律の時間オフセットとして aty 2 の p0 に入れる（δp0 = −c0）。
+
+- A は全 CoBo でほぼ −80 ns（clock の 1 周期）。大きく外れていたら QA を見る。
+- t の初期値は `common/include/params.h` の `tpc_phase_step_init`（キー `"NNNNN-cobo"`）。run（セット）ごとに入れる。無いと自動推定になるが、run 2595 では段差の位置を外した。
+- `--mode` は hit なら `TPCHit_*`、trk なら `TPCTrk_*` だけを読む（無ければその CoBo を飛ばす）。
 
 ## オプション
 
