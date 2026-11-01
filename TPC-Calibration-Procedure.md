@@ -101,3 +101,13 @@ python3 /group/had/sks/Users/sryuta/tmp/bt_phase/check/c0_side.py <work>/out/r2 
 ```
 
 2 回目の c0 が 0 から大きく外れた run・CoBo、fit と直接の値が 5 ns 以上違うもの、skip は、その run だけ事象を増やして（5 万事象）出し直す。2 回目は p0 を変えないので、1 回目の失敗は 2 回目では直らない。
+
+## helix を流す前に、その run の CoBo を確かめる
+
+CoBo の phase（aty 3）と CoBo ごとの一律の時間のずれは run ごとに決める。`param/TPCPRM/TPCParam_example` の phase の行は 0 のまま。run を helix（Tracking も同じ）で流す前に、その run の TPCPRM で次を確かめる。
+
+1. その run 用の `TPCParam_e72_runNNNNN` があり、phase の行がその run で当てたものになっている。
+2. 先頭の数千〜2 万事象の helix で `run_tpc.py <helix> phase --mode trk --rebin 2 --debug` を流し、CoBo ごとの c0 を見る。数 ns 以内ならよい。数十 ns、段差の位置が窓の外、段差の大きさ A が約 −80 ns から大きく外れる、のどれかがあれば、上の手順で phase を合わせ直す。
+3. 統計の少ない run は段差の fit が失敗しやすい。A・t が同じ時期のほかの run と大きく違うときは、その CoBo を時期の中央値に置き換えるか、その run を使わない。
+
+AsAd ごとの一律のずれを run ごとに合わせる処理（run ごとの `offset --mode hit --common`）は、まだやっていない。
