@@ -2,6 +2,9 @@
 
 TPC のパッドごとの時間・ドリフト・gain を、analyzer の `param/TPCPRM/e72/TPCParam_e72_runNNNNN` に書く。位置の補正（`TPCPOS`）は別ページ [[TPC-Position-Correction]]。
 
+- 実際の流し方（BcOut の DST、磁石オフ・オン、ビーム貫通 run の位相）: [[TPC-Calibration-Procedure]]
+- 分かっている問題と、つまずきやすいところ: [[TPC-Calibration-Known-Issues]]
+
 ```
 run_tpc.py <root> {phase,offset,gain,drift} [オプション]
 ```
@@ -20,7 +23,7 @@ run_tpc.py <root> {phase,offset,gain,drift} [オプション]
 
 ## 順番（`iterate_tpc_calib.py`）
 
-`calibration/scripts/iterate_tpc_calib.py --max-iter N` が、再構成（myrun）と較正を交互に自動で回す（tmux の中で流す）。
+`calibration/scripts/iterate_tpc_calib.py --set hsoff|hson` が、再構成（myrun）と較正を交互に自動で回す（tmux の中で流す）。組は `hsoff`（磁石オフ 2594–2596、trk は `DstTPCTracking`）と `hson`（磁石オン 2601–2604・2606・2607、trk は `DstTPCHelixTracking`）。
 
 ```mermaid
 flowchart LR
@@ -33,9 +36,25 @@ flowchart LR
     hit --> trk --> hit
 ```
 
+外側の順番は既定で hit, hit, trk の繰り返し（`--max-iter N` 組）。`--schedule trk,hit,...` で並びを直接指定できる。
 - hit: BcOut の飛跡に合わせたヒット（`TPCHitBcOut`）。trk: TPC 自身の飛跡（`TPCTracking`）。
-- offset は hit で `--threshold 100`、trk で `--threshold 50`、どちらも `--ave`。phase は `--rebin 2`。
+- offset は hit で `--threshold 100`、trk で `--threshold 50`、どちらも `--ave`（`--hit-common` のとき hit は `--common`）。phase は `--rebin 2`。
 - gain は自動の反復に入っていない（手で流す）。
+
+| `iterate_tpc_calib.py` のオプション | 意味 |
+|---|---|
+| `--set hsoff\|hson` | 組（必須） |
+| `--max-iter N` | 外側の組の数（既定 6 = hit, hit, trk × 2） |
+| `--schedule hit,trk,...` | 外側の並び（`--max-iter` より優先） |
+| `--hit-common` | hit の offset を `--common` にする（BcOut は AsAd ごとの共通のずれだけ、パッドごとの差は trk で決める） |
+| `--trk-ywin Y`、`--trk-ywin-max-layer L` | trk の offset で、layer L 以下は \|y\| < Y mm のヒットだけを使う |
+| `--drift-max-dev F` | drift の `--max-dev F` |
+| `--no-drift` | trk の組で drift を決めない（offset だけ。2 回目の再構成もしない） |
+| `--local-except-helix` | Helix 以外の再構成を `myrun.py --local`（ログインノード）で流す |
+| `--dry-run` | 読む DST、書く TPCPRM、run 番号、hadd の出力を表示するだけ |
+| `--poll-sec`、`--recon-timeout-sec` | 再構成の終わりを stat の json で見る間隔と、待つ上限 |
+
+今の決まった流し方（`--hit-common --trk-ywin 35 --trk-ywin-max-layer 13 --drift-max-dev 0.01`、最後に `--no-drift` の 1 組）とその理由は [[TPC-Calibration-Procedure]]。
 
 ## phase の中身
 
@@ -61,6 +80,10 @@ flowchart LR
 | phase | `--rebin N` | 時計の軸をまとめてから profile を取る | なし |
 | | `--ofs-update` | 位相の fit の定数項を、CoBo ごとの一律の時間オフセットとして p0 に入れる（中心の枠は除く） | なし |
 | offset | `--ave` | fit できなかったパッドを埋める（下） | なし |
+| | `--common`（hit だけ。`--ave` の代わり） | AsAd ごとに、fit したパッドの Δp0 の中央値でその AsAd の全パッドをずらす（fit したパッドが 5 未満の AsAd は全体の中央値）。パッドどうしの差は変えない | なし |
+| | `--ywin Y`（trk だけ） | パッドごとの ResY vs y の 2D ヒストの \|y\| < Y mm だけで fit する | なし |
+| | `--ywin-max-layer L` | `--ywin` を layer L 以下だけにかける | 全 layer |
+| drift | `--max-dev F` | 外側（layer 15 以上）の Δv の中央値を全 layer から引いて外側の中央値の速度を固定し、各 layer の v をその ±F 倍に抑える | なし |
 | gain | `--target-mpv M` | そろえる MPV | 200 |
 | | `--rebin N` | dE ヒストのまとめ | なし |
 | | `--de-source all\|pion` | dE ヒストの元（全トラック / π のトラック） | pion |
@@ -91,6 +114,8 @@ QA のマップでは、fit = 100、両隣の平均 = 70、AsAd の中央値 = 4
 - layer ごとに ResY vs y（hit は BcOut の y、trk は TPC トラックの y）を |y| ≤ 40 mm で 1 次式に fit し、傾き a から δv = −a/(1+a)·v を各パッドの p1 に足す。
 - 自動の反復では trk だけで回す。`--mode` は hit なら `TPCHit_ResY_vs_Y_*`、trk なら `TPCTrk_ResY_vs_Y_*` だけを読む。
 - 内側の layer 5〜8 は残差が y に対して直線にならない（[[TPC-Position-Known-Issues]]）。
+- layer 0〜4 は統計が閾値に届かず fit しない（v は 0.055 のまま）。
+- トラックだけでは y 全体の縮尺は決まらない。反復すると内側・中間の layer の v が行ったり来たりして収束しない（[[TPC-Calibration-Known-Issues]]）。`--max-dev 0.01` で抑え、最後は drift を止める。
 
 ## gain の注意
 

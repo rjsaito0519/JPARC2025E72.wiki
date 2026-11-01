@@ -1,0 +1,103 @@
+# TPC の時間・ドリフトの較正の流し方
+
+[[TPC-Calibration]] の phase・offset・drift を、`iterate_tpc_calib.py` で磁石オフ・オンの組ごとに回す手順。gain と TPCPOS は含まない。
+
+```mermaid
+flowchart LR
+    B(BcOut の DST を作り直す) --> K(退避) --> OFF(磁石オフ hsoff) --> ON(磁石オン hson) --> N(no-drift の 1 組) --> C(2602–2607 にコピー) --> P(ビーム貫通・K run の phase)
+```
+
+## 何が何を決めるか
+
+ヒットの y は analyzer の `TPCHit::Calculate` で次の順に決まる。
+
+1. `GetCTime`: TDC を時間 t にする（aty 1、全パッド共通。較正しない）。
+2. `GetCClock`: 事象の CoBo の clock c を、そのパッドの CoBo の aty 3 (A, t_s, w) で c' = c + A·Freq((c − t_s)/w) に直し、t に足す。w = 0.001 ns なので、c > t_s の事象だけ A（ほぼ −80 ns、時計の 1 周期）ずらす段差になる。
+3. `GetDriftLength`: y = (t − p0)·v（aty 2。p0 がパッドごとの時間オフセット、p1 = v がドリフト速度）。
+4. TPCPOS でパッド面の位置を直す。
+
+| 段 | 基準 | 決めるもの |
+|---|---|---|
+| hit（`DstTPCHitBcOutTracking`） | BcOut の直線の外挿 | phase（A, t_s と、`--ofs-update` で CoBo 一律の p0）、全体と AsAd ごとの p0 の高さ |
+| trk（`DstTPCTracking` / `DstTPCHelixTracking`） | TPC のトラック | パッドどうしの p0 の差、layer ごとの v |
+
+1 ns は y で約 0.055 mm。
+
+## 準備
+
+1. **BcOut の DST を今の conf で作り直す。** hit の段の基準になる。DST に入っている param が古いと TPC の y の絶対位置がずれる（run 2594–2596 の古い DST は標的で y が 2.6 mm ずれていた）。BLC2 の合わせ方は [[DC-Calibration]]。
+2. **conf**: 組ごとに `param/conf/analyzer_e72_tpciter_{hsoff,hson}.conf`。TPCPRM は書き込み先（組のいちばん小さい run）、TPCPOS は使う map、`HSFLDCALIB`。
+3. **runlist**: `runmanager/runlist/scratch/tpciter_{hsoff,hson}_{hit,trk}.yml`。出力は `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/tpciter/`。hson の trk は Helix の固定のコピー（[[TPC-Calibration-Known-Issues]]）を `bin` に書く。
+4. **退避**: 対象の TPCPRM と `param/TPCPHASE/TpcPhase_NNNNN.root` を `/group/had/sks/Users/sryuta/backup/<テーマ>/` に置く。節目ごとに版を残す（`*.after_<段>_<日付>`）。
+5. `--dry-run` で、読む DST、書く TPCPRM、run 番号、hadd の出力を確かめる。
+
+## 回し方
+
+tmux の中で流す。myanalysis の直下で:
+
+```bash
+./calibration/scripts/iterate_tpc_calib.py --set hsoff --schedule trk,hit,trk,hit --hit-common --local-except-helix \
+    --trk-ywin 35 --trk-ywin-max-layer 13 --drift-max-dev 0.01
+./calibration/scripts/iterate_tpc_calib.py --set hsoff --schedule trk,hit --hit-common --local-except-helix \
+    --trk-ywin 35 --trk-ywin-max-layer 13 --no-drift
+```
+
+磁石オンは `--set hson` で同じ（新しい param から始めるときは hit を先に、`--schedule hit,trk,hit,trk,hit`）。
+
+| オプション | 理由 |
+|---|---|
+| `--hit-common` | hit と trk が同じ p0 を別の基準で決めると引っ張り合う。BcOut は全体と AsAd の高さ、trk はパッドどうしの差、と分担する |
+| `--trk-ywin 35 --trk-ywin-max-layer 13` | 内側の layer の残差は y に強く依存する。BcOut のビームは y = −27〜+31 mm にしかないので、trk も同じ高さ（\|y\| < 35 mm）で p0 を決める。layer 14 以上は y に依らないので全部使う |
+| `--drift-max-dev 0.01` | 内側の layer の v は反復のたびに上がり続ける。外側（layer 15 以上）の中央値の ±1 % に抑える |
+| `--no-drift`（最後の 1 組） | 抑えても v は収束しない（中間の layer が行ったり来たりする）。最後は v を止め、p0 だけを合わせる |
+| `--local-except-helix` | hit と磁石オフの trk はログインノードで速く終わる。Helix だけ LSF |
+
+1 回の再構成の目安: hit 7–15 分、磁石オフの trk 50–70 分、磁石オンの trk（6 run の Helix、LSF）3.5–10 時間。
+
+## 出力
+
+`results/tpc_calib_iter/<set>_<開始時刻>/`（myanalysis）:
+
+| 何 | 中身 |
+|---|---|
+| `iter_log.txt` | 起動のオプション、各段の開始・終了、stat の json の状態 |
+| `steps/NNN_iXX_<hit\|trk>_<phase\|offset\|drift>.log` | 各段の `run_tpc.py` の出力 |
+| `params/NNN_.../` | その段の後の TPCPRM、TpcPhase、QA の PDF |
+
+TPCPRM は書き込み先（`param/TPCPRM/e72/TPCParam_e72_run02594`、`_run02601`）を直接更新する。
+
+## 確かめるもの
+
+| 段 | 見るもの | 目安 |
+|---|---|---|
+| phase | CoBo ごとの A、t_s、c0、外した点の数 | A はほぼ −80 ns。c0 が大きいまま、t_s が窓の外なら fit の失敗 |
+| offset | fit したパッドの数、\|Δp0\| の 68 %・95 %、hit と trk で向きが逆でないか | 最後の組で trk の 68 % が 1 ns 以下 |
+| drift | layer ごとの傾き a と v、上下限に当たった layer | |
+| 再構成し直した残差 | パッドごとの残差のピーク（trk・BcOut）、hit と trk の相関 | 相関が負なら引っ張り合っている |
+
+段ごとの数を並べるには `/group/had/sks/Users/sryuta/tmp/tpc_iter_20261028/summarize.py <記録のディレクトリ>`、パッドごとの残差のピークは `/group/had/sks/Users/sryuta/tmp/tpc_val_hsoff/padres.py hit|trk <out.npy> <DST...>`（まだ myanalysis に入っていない）。
+
+## 磁石オンの param を run にコピーする
+
+2601–2607 は 1 つの param（`TPCParam_e72_run02601`）を共有し、2602–2604・2606・2607 に同じ中身をコピーする。run ごとに phase を確かめると、CoBo0 の +1〜+2.6 ns のほかは ±1 ns 以内でそろっている。
+
+## ビーム貫通 run と K run の phase
+
+日時の違う run（ビーム貫通 2489–2537、K run 3774・3778）は CoBo の位相が変わるので、磁石オンの param をコピーして run ごとに phase だけを合わせる。p0 のパッドごとの差と v はそのまま。
+
+`/group/had/sks/Users/sryuta/tmp/bt_phase/bt_phase_chain.sh <元の TPCParam> [事象数=20000] [回数=2]`（まだ myanalysis に入っていない）:
+
+1. run ごとの `TPCParam_e72_runNNNNN` を元の param のコピーにする（前のものは `/group/had/sks/Users/sryuta/backup/bt_phase_<日付>/`）。
+2. 先頭の事象で Helix（LSF、500 事象/job、noise pad off、固定の binary）。
+3. run ごとに hadd（LSF）→ `run_tpc.py <hadd> phase --mode trk --rebin 2`。1 回目は `--ofs-update`、2 回目は付けない。
+
+環境変数 `BTPHASE_RUNS`（run の一覧のファイル）と `BTPHASE_WORK`（作業場所）で対象を変えられる。
+
+確かめ方:
+
+```bash
+python3 /group/had/sks/Users/sryuta/tmp/bt_phase/check/c0_table.py <work>/out/r1 <work>/out/r2   # run・CoBo ごとの c0、失敗に "!"
+python3 /group/had/sks/Users/sryuta/tmp/bt_phase/check/c0_side.py <work>/out/r2                  # fit の c0 / 段差の外側から直接求めた c0
+```
+
+2 回目の c0 が 0 から大きく外れた run・CoBo、fit と直接の値が 5 ns 以上違うもの、skip は、その run だけ事象を増やして（5 万事象）出し直す。2 回目は p0 を変えないので、1 回目の失敗は 2 回目では直らない。

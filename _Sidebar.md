@@ -12,6 +12,8 @@
    - [[D5-Momentum-FTOF]]
    - [[D5-Known-Issues]]
 5. [[TPC-Calibration]]
+   - [[TPC-Calibration-Procedure]]
+   - [[TPC-Calibration-Known-Issues]]
 6. [[TPC-Position-Correction]]
    - [[TPC-Position-Concepts]]
    - [[TPC-Position-Procedure]]
