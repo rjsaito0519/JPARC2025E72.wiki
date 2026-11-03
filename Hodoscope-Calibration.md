@@ -45,12 +45,12 @@ fit 範囲のヒントや run・チャンネル固有の例外は `common/includ
 
 組は `lib/config.py` の `HODO_DETECTORS` の 1 か所で決まり、`run_hodo.py`（fit する検出器）と `update_param.py`（param に書く検出器）が同じものを使う。組の外の検出器の fit 結果が `results/root/` に残っていても書かない。
 
-## param を書かずに止まるとき
+## fit の結果が無いとき・古いとき
 
-`update_param.py` は、組の検出器のうち 1 つでも次に当たると、どの行も書かずに止まる。
+`update_param.py` は、組の検出器ごとに fit の結果を確かめる。
 
-- fit の結果が無い（`no fit output`）。前に `--ftof` だけで回した run を `--ftof` なしで書こうとしたとき（T1 の PHC が無い）などに起きる。
-- fit の結果が、入力の decode（`DATA_DIR/runXXXXX_Hodo.root` の先。htof は `_TPCHelixHTOF.root` も）より古い（`older than the decode`）。decode し直したあと fit していない。
+- **無い**（`no fit output`）: 警告を出してその検出器だけ飛ばす。その検出器の行は今の値（テンプレートのデフォルトなど）のまま。decode は止まらず、補正がかからないだけ。
+- **入力の decode より古い**（`older than the decode`）: どの行も書かずに止まる。decode し直したあと fit していない（前の fit の残り）。入力の decode は `DATA_DIR/runXXXXX_Hodo.root` の先。htof は `_TPCHelixHTOF.root` も見る。
 
 `run_hodo.py` は、組の fit の実行ファイルが 1 つでも無ければ、fit を始める前に止まる（`build.sh` でビルドする）。
 
