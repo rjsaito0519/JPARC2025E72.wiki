@@ -45,6 +45,16 @@ fit 範囲のヒントや run・チャンネル固有の例外は `common/includ
 
 組は `lib/config.py` の `HODO_DETECTORS` の 1 か所で決まり、`run_hodo.py`（fit する検出器）と `update_param.py`（param に書く検出器）が同じものを使う。組の外の検出器の fit 結果が `results/root/` に残っていても書かない。
 
+## PHC を使うセグメント
+
+PHC の fit が使えないセグメントには、同じ検出器・同じ側の使えるセグメントの平均を書く。使えるかどうかの決め方:
+
+- `calibration/scripts/phc_conf.py` にその run・検出器（`"02585_Pi_bht": [16, 50]` の形）があれば、その範囲を使う（手で決める）。
+- 無ければ自動: どちらかの側で fit に使ったイベント（時間の窓と dE の fit 範囲の中）が 300 未満、または fit できなかったセグメントを使わない。χ²/ndf は使わない（統計が多いほど大きくなり、よいセグメントほど外れるため）。
+- HTOF は自動の判定をせず、手の範囲が無ければ全セグメントを使う（HTOF_Calib に別の確認がある）。
+
+自動の判定は、`*_PHC` が書き出す `n_fit`（イベント数）・`chi2_ndf`・`fit_status` を使う。これらの列が無い古い fit 結果では、自動の判定ができずに止まるので、fit し直す（`run_hodo.py <run> hdphc` は fit から通すので問題ない）。
+
 ## fit の結果が無いとき・古いとき
 
 `update_param.py` は、組の検出器ごとに fit の結果を確かめる。
