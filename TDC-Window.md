@@ -1,22 +1,69 @@
-# TDC window（`set_tdc_window.py`）
+# TDC window
 
 Hodoscope・Cherenkov の TDC window を USER param に書く。較正の最初に、テンプレート param で decode した Hodo の ROOT を見て決める。
 
-## 手順
+決め方は 2 通りある。どちらも書く先と書く行は同じ。
+
+| ツール | 使う場所 | 向いているとき |
+|---|---|---|
+| ブラウザ版（`calibration/tdc_window_web/`） | 自分の PC のブラウザ（ssh のトンネル越し） | 普段はこちら。X 転送が要らず、回線が細くても軽い。run を続けて切り替えられる |
+| `set_tdc_window.py` | KEKCC 上の matplotlib の窓（X 転送） | X が使える環境で 1 検出器だけ直すとき |
+
+## 先に decode する
 
 ```bash
 ./create_runlist.py --hodo 2580 0
-# myrun で decode → SCRATCH_DIR/run02580/run02580_Hodo_0.root
+# myrun で decode → SCRATCH_DIR/run02580/run02580_Hodo_0.root（DATA_DIR/run02580_Hodo.root がこれを指す）
+```
+
+## ブラウザ版
+
+### 準備（PC ごとに 1 回）
+
+`calibration/tdc_window_web/tdcwin_local.sh` を自分の PC（WSL）に `~/tdcwin.sh` としてコピーし、`chmod +x ~/tdcwin.sh`。ssh の接続先は `~/.ssh/config` の `kek` を使う。
+
+### 起動
+
+```bash
+~/tdcwin.sh          # 最初に開く run は一覧の先頭
+~/tdcwin.sh 2580     # run 2580 を最初に開く
+~/tdcwin.sh --trial  # 本物の UserParam ではなく /group/had/sks/Users/sryuta/tmp/tdc_window_web/ の写しに書く
+```
+
+ssh でトンネルを張り、KEKCC 側で `tdcwin_remote.sh` → `tdc_window_web.py` を起動し、準備ができると Windows のブラウザで `http://localhost:8765` が開く（約 10 秒）。Ctrl-C でサーバーとトンネルが止まる。ポートは `TDCWIN_PORT=8790 ~/tdcwin.sh` で変えられる。
+
+### 操作
+
+| 操作 | 意味 |
+|---|---|
+| 上の欄に run 番号 / 一覧から選ぶ / ◀ ▶ | run を切り替える。候補は `DATA_DIR/runXXXXX_Hodo.root` がある run。一度読んだ run は待たずに出る |
+| 検出器のボタン / ← → | 検出器を切り替える（上流から BHT, (T0), BH2, BAC, HTOF, KVC, T1, CVC, SAC3, SFV） |
+| クリック ×2 | window の両端 |
+| BHT はクリック ×3 | 3 回目が π/K の境目。π（下側）が緑、K（上側）が紫で塗られる。境目を決めないときはチェックを外す |
+| 書く（`w`） | UserParam に書く |
+| やり直し（`r`） | 選び直す |
+| ドラッグ / ダブルクリック | 拡大 / 全体 |
+
+- 灰色が今の window、赤が新しく選んだもの。
+- 見ている decode が `_0` でないときは赤字で出る。
+- 書いた検出器のボタンには赤枠が付く。
+- 書く前に、run ごとにその回で 1 回、元の UserParam を `/group/had/sks/Users/sryuta/backup/userparam_tdcwin_<日時>/` にコピーする。
+
+### 通信量
+
+拡大・クリックはブラウザの中だけで済む。通信が起きるのは次の 3 つだけ。
+
+- 最初の plotly.js: gzip で 1.5 MB。ブラウザが 30 日覚える。
+- run の切り替え: gzip で 1 run 約 0.5 MB。
+- 書き込み: 数十バイト。
+
+## `set_tdc_window.py`（X の窓）
+
+```bash
 ./set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BHT
 ./set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BH2
 ...
 ```
-
-対応する検出器: BHT, T0, T1, BH2, CVC, HTOF, SAC3, SFV（U と D を重ねて表示）、BAC（和）、KVC（和）。
-
-書き込み先は `param/USER/e72/UserParam_runXXXXX`（粒子 suffix なし。π と K で共通）。なければテンプレートからコピーして作る。いまの window は薄い灰色で表示される。
-
-## 操作
 
 | 操作 | 意味 |
 |---|---|
@@ -25,8 +72,12 @@ Hodoscope・Cherenkov の TDC window を USER param に書く。較正の最初�
 | `1` | BHT モード: 右クリック ×3（両端 + π/K の境目）。`BHT_TDC`、`BHT_TDC_Pi`、`BHT_TDC_K` を書く |
 | `2` | BHT モードを抜ける |
 
-BHT の `_Pi` / `_K` はビーム粒子の窓（以降の段の `Pi` / `K`）を決めるので、π と K の山の間に境目を置く。
+## 共通
+
+- 対応する検出器: BHT, T0, T1, BH2, CVC, HTOF, SAC3, SFV（U と D を重ねて表示）、BAC（和）、KVC（SUM の和）。
+- 書き込み先は `param/USER/e72/UserParam_runXXXXX`（粒子 suffix なし。π と K で共通）。なければテンプレートからコピーして作る。どちらのツールも、ファイルにすでにある行だけを書き換える。
+- BHT の `_Pi` / `_K` はビーム粒子の窓（以降の段の `Pi` / `K`）を決めるので、π と K の山の間に境目を置く。
 
 ## このあと
 
-USER param を作ったら、次の段で `create_runlist.py` を呼び直すと conf の `USER` が `UserParam_runXXXXX` に切り替わる（[[decode と runlist|Decode-and-Runlist]]）。BLC の TDC・TOT・ドリフト時間の window（`BLC1a_TDC` など）もこのファイルにあるが、このツールでは扱わない（テキストで直接編集する）。
+USER param を作ったら、次の段で `create_runlist.py` を呼び直すと conf の `USER` が `UserParam_runXXXXX` に切り替わる（[[decode と runlist|Decode-and-Runlist]]）。BLC の TDC・TOT・ドリフト時間の window（`BLC1a_TDC` など）もこのファイルにあるが、どちらのツールでも扱わない（テキストで直接編集する）。

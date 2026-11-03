@@ -10,7 +10,7 @@ flowchart LR
 
 | 段 | 順番 | ページ |
 |---|---|---|
-| window | `set_tdc_window.py` | [[TDC-Window]] |
+| window | ブラウザ版（`~/tdcwin.sh`）か `set_tdc_window.py` | [[TDC-Window]] |
 | Hodo | hdprm → t0 → hdphc | [[Hodoscope-Calibration]] |
 | DC | t0 → drift → resi ⇄ reso | [[DC-Calibration]] |
 | D5 | ref ⇄ pos、運動量は FTOF | [[D5]] |
