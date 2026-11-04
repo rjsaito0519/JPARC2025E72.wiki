@@ -28,6 +28,7 @@ run_XXX.py <run...> <mode> [--kaon] [--debug] [--force] [そのスクリプト�
 
 | コード | 意味 |
 |---|---|
-| 0 | 済んだ（param を書いた、または書くものが無い） |
+| 0 | 済んだ（収束した、または 1 回で終わる較正で param を書いた） |
 | 1 | 止まった（止まったあとは何も書いていない） |
-| 2 | param を書いたが、まだ収束していない（decode し直してもう 1 周）。今は `run_d5.py pos` だけ |
+| 2 | param を書いたが、まだ収束していない（decode し直してもう 1 周）。`run_dcprm.py` の resi・reso と `run_d5.py pos` |
+| 3 | 基準の外のまま良くならない。何も書かずに止めたので、人が PDF を見る。`run_dcprm.py` の resi・reso |
