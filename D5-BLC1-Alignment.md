@@ -33,7 +33,7 @@ cd -
 
 Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --kaon` → `ref` に戻る。
 
-`pos` の終わりのコードは、全部収束（または `--debug`）なら 0、収束していない run の Ofs を書いたら 2、失敗なら 1。
+`pos` は run ごとに、収束・書く・落ち着いた（基準の外のまま、3 回測って良くならないのが 2 回続く。|dy_a|・|dy_b|・|s| をそれぞれの許容で割った最大が前の回の 0.8 倍より小さくならない）に決める。落ち着いた run は書かずに止める（人が `d5_pos_review` の PDF を見る）。終わりのコードは、どれかの Ofs を書いたら 2、書かずに落ち着いた run があれば 3、全部収束（または `--debug`）なら 0、失敗なら 1（[[DC-Calibration]] の resi・reso と同じ）。
 
 `pos` は、tmp のコピーが本番の DCGEO と BLC1 の Res 以外で一致するか（`ref` のやり直し忘れ）と、D5 の出力が param より新しいかを先に確かめる。
 
@@ -42,6 +42,7 @@ Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --
 | 何 | 場所 |
 |---|---|
 | 収束表 | `/group/had/sks/Users/sryuta/tmp/d5_align/d5_pos_summary_<runs>.txt` |
+| 周回の記録 | `results/calib/runXXXXX/d5_pos_<K|Pi>.txt`（1 行 1 回: 時刻、BLC1、許容で割った最大、判定、dy_a・dy_b・誤差・s。数え直すときは消す） |
 | 測定の PDF | `results/img/runXXXXX/d5_pos_review_runXXXXX_<Pi|K|All>.pdf` |
 | 確認の PDF | `results/img/runXXXXX/d5_plane_resi_qa_runXXXXX_<Pi|K|All>.pdf` |
 | BLC2 基準の D5（使い捨て） | `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/runXXXXX/runXXXXX_D5_<S>_bc1reso.root` |
