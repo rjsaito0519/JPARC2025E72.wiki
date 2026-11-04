@@ -1,10 +1,10 @@
 # Hodoscope の較正（`run_hodo.py`）
 
 ```
-run_hodo.py <run> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force]
+run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force]
 ```
 
-入力は `DATA_DIR/runXXXXX_Hodo.root`（`create_runlist.py --hodo` が張るリンク）。fit の結果を `update_param.py` が param に書く。`--debug` は fit と PDF だけで param を書かない。
+入力は `DATA_DIR/runXXXXX_Hodo.root`（`create_runlist.py --hodo` が張るリンク）。fit の結果を `update_param.py` が param に書く。`--debug` は fit と PDF だけで param を書かない。run を複数書くと 1 つずつ処理する（htof だけはまとめて fit）。共通の動き（バックアップ、終わりのコード）は [Setup](Setup#較正スクリプトに共通の動き)。
 
 ## 順番
 

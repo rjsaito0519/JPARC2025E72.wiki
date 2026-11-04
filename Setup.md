@@ -1,9 +1,33 @@
 # セットアップ
 
 ```bash
-cp lib/paths_example.py lib/paths.py   # ANALYZER_DIR, PARAM_DIR, DATA_DIR, OUTPUT_DIR
+cp lib/paths_example.py lib/paths.py   # ANALYZER_DIR, PARAM_DIR, DATA_DIR, OUTPUT_DIR, BACKUP_DIR, WORK_DIR
 ./build.sh                             # → bin/
 ./link.sh                              # 主なスクリプトを最上位にリンク
 ```
 
 decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。
+
+## 較正スクリプトに共通の動き
+
+`run_hodo.py`・`run_dcprm.py`・`run_d5.py` は同じ形で使う（共通の部品は `lib/runner.py`）。
+
+```
+run_XXX.py <run...> <mode> [--kaon] [--debug] [--force] [そのスクリプトだけのオプション]
+```
+
+- run は複数書ける。1 つずつ順に処理する（`run_hodo.py htof` だけは run をまとめて 1 回 fit する）。途中の run で止まったら、その先の run は処理しない。
+- `--kaon` は K（param の suffix `_K`）。無ければ π（`_Pi`）。
+- `--debug` は fit と PDF だけで、param を書かない。
+- `--force` は入力の確認（[古い decode の検出](Decode-and-Runlist#古い-decode-の検出)）で止めない。
+- fit の実行ファイルが 1 つでも無ければ、何も始めずに止まる（`build.sh` でビルドする）。
+
+**param のバックアップ**: param のファイルを書き換える前に、必ず `BACKUP_DIR/param/<日付>/<ファイル名>.<時刻>` にコピーする（今は `/group/had/sks/Users/sryuta/backup/param/`）。`update_param.py` などテキストの param（`lib/param.py` の `ParamFile`）、`BLC_DRFT` が書く DCDRFT の ROOT、`run_d5.py pos` が書く DCGEO のどれも同じ。
+
+**終わりのコード**（あとで自動化のドライバーが使う）:
+
+| コード | 意味 |
+|---|---|
+| 0 | 済んだ（param を書いた、または書くものが無い） |
+| 1 | 止まった（止まったあとは何も書いていない） |
+| 2 | param を書いたが、まだ収束していない（decode し直してもう 1 周）。今は `run_d5.py pos` だけ |

@@ -3,10 +3,10 @@
 BcIn（BLC1a/b）と BcOut（BLC2a/b）をそれぞれ単体で較正する。
 
 ```
-run_dcprm.py <run> {t0,drift,resi,reso} [--bcin|--bcout|--all] [--kaon] [--separate] [--debug] [--force]
+run_dcprm.py <run...> {t0,drift,resi,reso} [--bcin|--bcout|--all] [--kaon] [--separate] [--debug] [--force]
 ```
 
-`--bcout` が既定。入力は `DATA_DIR/runXXXXX_BcIn.root` / `runXXXXX_BcOut.root`。`--debug` は fit と PDF だけで param を書かない。
+`--bcout` が既定。入力は `DATA_DIR/runXXXXX_BcIn.root` / `runXXXXX_BcOut.root`。`--debug` は fit と PDF だけで param を書かない。run を複数書くと 1 つずつ処理する。drift の前にも DCDRFT の ROOT をバックアップする。共通の動きは [Setup](Setup#較正スクリプトに共通の動き)。
 
 粒子は 1 種類に決めて、以降の D5 まで同じ窓で通す（ほかの粒子は BLC を通る時刻が違い、残差がずれる）。p̄ ビームの run では K の窓（suffix `K_...`、`--kaon`）を使う。
 
