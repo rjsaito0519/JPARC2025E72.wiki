@@ -110,4 +110,23 @@ CoBo の phase（aty 3）と CoBo ごとの一律の時間のずれは run ご�
 2. 先頭の数千〜2 万事象の helix で `run_tpc.py <helix> phase --mode trk --rebin 2 --debug` を流し、CoBo ごとの c0 を見る。数 ns 以内ならよい。数十 ns、段差の位置が窓の外、段差の大きさ A が約 −80 ns から大きく外れる、のどれかがあれば、上の手順で phase を合わせ直す。
 3. 統計の少ない run は段差の fit が失敗しやすい。A・t が同じ時期のほかの run と大きく違うときは、その CoBo を時期の中央値に置き換えるか、その run を使わない。
 
-AsAd ごとの一律のずれを run ごとに合わせる処理（run ごとの `offset --mode hit --common`）は、まだやっていない。
+## run ごとの TPCPRM（helix を全統計で流す前）
+
+磁石オンの確定の param（`TPCParam_e72_run02601`）を土台に、run ごとに CoBo の位相（aty 3 の A, t_s）と AsAd ごとの一律の時間のずれ（aty 2 の p0 を AsAd ごとに一律にずらす）を合わせる。パッドどうしの p0 の差と v は土台のまま。HTOF の較正（[[HTOF-Calibration]]）の前にやる。上の「ビーム貫通 run と K run の phase」の chain は位相だけを合わせ、`--ofs-update` を使う古いやり方。今はこちらを使う。
+
+`/group/had/sks/Users/sryuta/tmp/tpc_runprm/calib_pass.sh pi|k [run あたりの事象数=100000]`（まだ myanalysis に入っていない）:
+
+1. 対象の run の `TPCParam_e72_runNNNNN` を土台のコピーにする（先に退避する）。
+2. 土台の param で各 run の先頭 10 万事象の helix を作る（LSF、3000 事象/job、固定の binary）。conf は `analyzer_runNNNNN_dst_tpchelix.conf` の TPCPRM だけをその run のものに替えた写し。
+3. hadd（LSF）→ `run_tpc.py <hadd> phase --mode trk --rebin 2`。`--ofs-update` は使わない（外れた fit の c0 がそのまま CoBo の全パッドに入り、10 ns 級のずれになる）。
+4. `guard_phase.py <土台> <その run の param>`: A が −95〜−65 ns の外、または t_s が土台から 5 ns を超えて動いた CoBo は、土台の行に戻す。
+5. `run_tpc.py <hadd> offset --mode trk --common`: AsAd ごとのずれの中央値を、その AsAd のパッドに一律に足す（パッドが 5 個未満の AsAd は全体の中央値）。CoBo 一律のずれもここで吸う。trk の段での `--common` は myanalysis 5905695 から使える。
+
+| 組 | やり方 | 理由 |
+|---|---|---|
+| π（2602–2604、2606、2607） | run ごと | 10 万事象で足りる |
+| K（3774–3779、3781） | 7 run をまとめて 1 つ出し、7 run に同じものを入れる | K ビームは TPC のトラックが少なく、run ごとでは位相の fit が壊れる（A が −62〜−134 ns） |
+
+- K の組は、位相の段の位置が土台と違う CoBo がある（CoBo 3・4 で t_s ≈ 20–23 ns）。ガードが外したら、同じ組の前の fit と合っているかを見て、手で通す。そのあと、まとめた helix を今の param で作り直して `offset --mode trk --common` をもう 1 回かける（`/group/had/sks/Users/sryuta/tmp/tpc_runprm/calib_pass2_k.sh`）。
+- 確かめ方: 全統計の helix で `phase --mode trk --rebin 2 --debug` と `offset --mode trk --common --debug`（param を書かない）。2026-11-04 の π の組では、A はどの CoBo も約 −80 ns、c0 は 2 ns 以内、AsAd の残りは大半が 1.3 ns 以内（約 0.07 mm）。10 万事象の run ごとの A（−78〜−86 ns）の差は fit の揺れだった。
+- 終わったら、`analyzer_runNNNNN_dst_tpchelix.conf` の TPCPRM を run ごとのファイルに替えてから helix を作る（conf を替える前に退避する）。

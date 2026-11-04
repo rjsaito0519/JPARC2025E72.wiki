@@ -29,7 +29,7 @@ K の窓で較正するときは suffix を `K_...` にして、`run_hodo.py` �
 | `hdprm` | `<検出器>_HDPRM` | 各セグメントの TDC オフセット、ADC のペデスタルと MIP | `param/HDPRM/e72/HodoParam_runXXXXX_<S>` |
 | `t0` | `T0_Offset` | BH2 セグメントごとの T0 オフセット | 同上 |
 | `hdphc` | `<検出器>_PHC` | パルス高補正（PHC） | `param/HDPHC/e72/HodoPHCParam_runXXXXX_<S>` |
-| `htof` | `HTOF_Calib` | HTOF（別ページの範囲外。analyzer の `docs/htof/htof_calibration.md`） | HDPRM・HDPHC |
+| `htof` | `HTOF_Calib` | HTOF（[[HTOF-Calibration]]） | HDPRM・HDPHC |
 
 fit 範囲のヒントや run・チャンネル固有の例外は `common/include/params.h`（`hdprm_params` など）に置く。
 

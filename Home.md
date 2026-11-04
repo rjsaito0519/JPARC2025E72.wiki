@@ -12,6 +12,7 @@ flowchart LR
 |---|---|---|
 | window | ブラウザ版（`~/tdcwin.sh`）か `set_tdc_window.py` | [[TDC-Window]] |
 | Hodo | hdprm → t0 → hdphc | [[Hodoscope-Calibration]] |
+| HTOF | run ごとの TPCPRM → helix → (Hodo → HTOF の DST → htof) × 3 → BH2 の time0_seg → × 2 | [[HTOF-Calibration]] |
 | DC | t0 → drift → resi ⇄ reso | [[DC-Calibration]] |
 | D5 | ref ⇄ pos、運動量は FTOF | [[D5]] |
 | TPC | phase ⇄ offset、drift、gain | [[TPC-Calibration]]（[[TPC-Calibration-Procedure]]、[[TPC-Calibration-Known-Issues]]） |
