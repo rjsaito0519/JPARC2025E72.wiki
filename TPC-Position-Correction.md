@@ -10,13 +10,14 @@ TPC のパッド面上で、ヒットの位置がずれている分を補正す�
 - 仕組み（map の形・何を使うか・何が決まらないか）: [[TPC-Position-Concepts]]
 - 分かっている問題: [[TPC-Position-Known-Issues]]
 
-## 今の候補
+## 今の状態（2026-11-07）
 
 | | 値 |
 |---|---|
-| map | `/group/had/sks/Users/sryuta/tmp/debug/tpcpos/cfit/q1p3.map`（[[TPC-Position-Procedure]] の 2 段目の 3 回目） |
-| `HSFLDCALIB` | 1.014（この map で Λ の質量が PDG に合う値） |
+| map | `param/TPCPOS/TPCPositionCorrectionMap_e72_0`。pad ごとの (x, z) の反復（xz6）に、接線方向の項 d_t = cR² を足したもの（2026-11-03） |
+| `HSFLDCALIB` | 1.020（暫定。Λ のスケールが G4 に合う値） |
+| conf | `param/conf/e72/` と `param/conf/example/` の E72 の conf は、この map と 1.020 を使う（G4 の conf と磁場 off の run 2594〜2596 は除く） |
 
-共有の `param/TPCPOS/` と e72 の conf はまだ変えていない（conf は補正なしの `TPCPositionCorrectionMap_0`、`HSFLDCALIB` 1.059 のまま）。
+以前の候補（q1p3、`HSFLDCALIB` 1.014）は `param/TPCPOS/e72/TPCPositionCorrectionMap_e72_0_tentative` に退避した。このページから辿れるページ（Concepts・Procedure）は、q1p3 までの、接線方向だけの補正の考え方で書かれている。
 
-詳しい記録は analyzer の `docs/tpc/`（`TPCPOS_ITER_PREP.ja.md`、`report/`）。
+詳しい記録は analyzer の `docs/tpc/README.md`（今の状態）と `docs/tpc/report/tpcpos_note_20261103/`（確定版のノート）。以前の手順の記録は `docs/tpc/archive/TPCPOS_ITER_PREP.ja.md`。
