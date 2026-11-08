@@ -45,6 +45,19 @@ fit 範囲のヒントや run・チャンネル固有の例外は `common/includ
 
 組は `lib/config.py` の `HODO_DETECTORS` の 1 か所で決まり、`run_hodo.py`（fit する検出器）と `update_param.py`（param に書く検出器）が同じものを使う。組の外の検出器の fit 結果が `results/root/` に残っていても書かない。
 
+## HDPRM の fit の決め方（検出器ごとの違い）
+
+TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは次のとおり（例外の値は `common/include/params.h`）。
+
+- **ADC の MIP（BH2・T1・CVC・SAC3）**: 範囲内のイベントが 3000 以上なら fit。3000 未満なら fit せず、MIP の範囲の 20〜50% 分位の間の平均を書く（単純な平均は Landau の尾で 1〜2 割大きく出るため）。範囲が空ならペデスタル + 既定の距離。どちらでも何らかの値を書く。
+- **KVC の TDC（SUM）**: 小さいパルスが遅れて出る裾（slewing）があるので、いちばん早い鋭いピークだけを fit する（ピークの周り [μ−1.5σ, μ+2σ]、尤度 fit）。ピークの周り ±1500 ch のヒットが 1000 未満なら、その行は書かず今の値のまま（警告が出る）。
+- **KVC の SUM ADC ペデスタル**: 幅の広い分布なので、fit せず、21 bin の移動和が最大になる位置を使う。seg 5・6 は今までの fit（`kvc_sum_pedestal_fit_segs`）。
+- **BAC の ADC ペデスタル**: seg 0 は、鋭いピークが無いとき（最大の bin が右隣の平均の 2 倍未満）に、広いペデスタルとして移動和の最大の位置を使う。その位置が 300 ch の端にかかったら、信号に埋もれて決まらないとみなし、書かずに今の値のまま。
+- **BAC の TDC（SUM）**: fit の位置が `bac_tdc_window` の外なら書かず、今の値のまま。K の trigger の run では BAC の veto でピークの位置に穴があき、外れやすい。
+- **SAC3・SFV**: FTOF の run（2580〜2592）でだけ使う。TDC を探す範囲は UserParam の `SAC3_TDC`・`SFV_TDC` の窓。SAC3 の ADC は解析で使わない。
+
+書かなかった行は、`update_param.py` が警告を出す。KVC・BAC の fit の結果に `tdc_ok`（BAC は `adc_ok` も）の列が無い（古い fit）ときは止まるので、fit し直す。
+
 ## PHC を使うセグメント
 
 PHC の fit が使えないセグメントには、同じ検出器・同じ側の使えるセグメントの平均を書く。使えるかどうかの決め方:
