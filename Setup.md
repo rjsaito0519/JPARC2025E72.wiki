@@ -1,12 +1,12 @@
 # セットアップ
 
 ```bash
-cp common/lib/paths_example.py common/lib/paths.py   # または lib/…（トップ lib → common/lib の symlink）
+cp common/lib/paths_example.py common/lib/paths.py
 ./build.sh                             # → bin/
 ./link.sh                              # 主なスクリプトを最上位にリンク
 ```
 
-共通コードは `common/`（C++: `include/`・`src/`、Python: `lib/`）。トップの `lib` は `common/lib` への symlink なので、既存の `from lib import …` はそのまま使える。
+共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。
 
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
 
@@ -19,7 +19,7 @@ decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate か�
 
 ## 較正スクリプトに共通の動き
 
-`run_hodo.py`・`run_dcprm.py`・`run_d5.py` は同じ形で使う（共通の部品は `lib/runner.py` = `common/lib/runner.py`）。
+`run_hodo.py`・`run_dcprm.py`・`run_d5.py` は同じ形で使う（共通の部品は `common.lib.runner`）。
 
 ```
 run_XXX.py <run...> <mode> [--kaon] [--debug] [--force] [そのスクリプトだけのオプション]
