@@ -19,7 +19,9 @@
 ./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
 ```
 
-`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。
+`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。各 step の `rc` は `steps` 配列に残る。
+
+**続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
 **例 YAML の注意:** Hodo 更新後に DC を回すと、古い Bc* ROOT だと `input_check` が止める。非対話では先に必要な decode を済ませるか、入力が fresh である前提で使う。D5 段は BcIn/BcOut の t0/drift/resi 等が済んだ run 向け（手順は analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
 
