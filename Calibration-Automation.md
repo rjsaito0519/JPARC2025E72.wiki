@@ -23,6 +23,8 @@
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
+**YAML 検査:** 未知の top-level / step に無関係な option は実行前に拒否。`kaon` / `force` / step のフラグ（`bcin`, `ftof`, `allow_skip` 等）は YAML の bool のみ（`"false"` 文字列や `1` は不可）。`run` ≥ 1、`max_iter` は 1–100。
+
 **例 YAML の注意:** Hodo 更新後に DC を回すと、古い Bc* ROOT だと `input_check` が止める。非対話では先に必要な decode を済ませるか、入力が fresh である前提で使う。D5 段は BcIn/BcOut の t0/drift/resi 等が済んだ run 向け（手順は analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
 
 ## 関連
