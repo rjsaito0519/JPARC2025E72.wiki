@@ -10,6 +10,8 @@
 | `./iterate_d5_align.py <run> [--kaon] [--max-iter N]` | `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
 | `./iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc]` | `hdprm` → decode → `t0` → decode → `hdphc` → decode（**1パス**、収束ループではない） |
 
+`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
+
 いずれも `--dry-run` でコマンド列だけ表示。runlist は既定で `runmanager/runlist/e72/{hodo,bcout,bcin}_runXXXXX.yml`（D5 の scratch は `run_d5 ref` が書く）。
 
 ## 共通 YAML（`calib_dispatch`）
