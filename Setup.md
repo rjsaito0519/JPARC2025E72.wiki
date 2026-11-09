@@ -12,7 +12,8 @@ C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`
 - **本番の数値処理:** `calibration/src`・`analysis/src` → `bin/` を優先。次点は `calibration/scripts`・`analysis/scripts`
 - **表示・手作業の便利物:** `macro/evdisp/`（helix 3D 等）、`macro/calib/`（検査用 `.C`）
 - **TPCPOS beam-through run 表:** `common/lib/tpcpos_runs.py`（`RUNS` / `RunSpec`）
-- **文書:** 使い方はこの wiki。物理ノートは analyzer `docs/`（myanalysis の `docs/` はポインタのみ）
+- **文書:** 使い方はこの wiki。物理ノートは analyzer `docs/`
+- **ローカル symlink（gitignore）:** `group_root`（グループデータ）、`param` → `analyzer/.../submodule/param`（書き込みの正は `PARAM_DIR`）
 
 decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 
