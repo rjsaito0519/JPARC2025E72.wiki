@@ -43,7 +43,7 @@ fit 範囲のヒントや run・チャンネル固有の例外は `common/includ
 | `hdphc` | BHT, BH2, T1 | BHT, BH2, CVC |
 | `t0` | `T0_Offset` | 同じ |
 
-組は `lib/config.py` の `HODO_DETECTORS` の 1 か所で決まり、`run_hodo.py`（fit する検出器）と `update_param.py`（param に書く検出器）が同じものを使う。組の外の検出器の fit 結果が `results/root/` に残っていても書かない。
+組は `common/lib/config.py` の `HODO_DETECTORS` の 1 か所で決まり、`run_hodo.py`（fit する検出器）と `update_param.py`（param に書く検出器）が同じものを使う。組の外の検出器の fit 結果が `results/root/` に残っていても書かない。
 
 ## HDPRM の fit の決め方（検出器ごとの違い）
 

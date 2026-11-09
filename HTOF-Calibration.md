@@ -79,7 +79,7 @@ python3 /group/had/sks/Users/sryuta/tmp/htof_redo/time0seg_corr.py --dry-run \
 ## QA
 
 ```bash
-root -l -b -q 'calibration/macros/htof_tof_qa.C("results/img/run02601/run02601_HTOF_TOF_QA.pdf", "/group/had/sks/Users/sryuta/JPARC2025E72", "02601,02602,02603,02604,02606,02607")'
+root -l -b -q 'macro/calib/htof_tof_qa.C("results/img/run02601/run02601_HTOF_TOF_QA.pdf", "/group/had/sks/Users/sryuta/JPARC2025E72", "02601,02602,02603,02604,02606,02607")'
 ```
 
 | 見るもの | 2026-11-04 の値（π の組 / K の組） |

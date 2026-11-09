@@ -3,10 +3,9 @@
 ```bash
 cp common/lib/paths_example.py common/lib/paths.py
 ./build.sh                             # → bin/
-./link.sh                              # 主なスクリプトを最上位にリンク
 ```
 
-共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。
+共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。較正フロントはトップの既存 symlink（`run_hodo.py` 等）か `calibration/scripts/…` を直接使う。
 
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
 
@@ -31,7 +30,7 @@ run_XXX.py <run...> <mode> [--kaon] [--debug] [--force] [そのスクリプト�
 - `--force` は入力の確認（[古い decode の検出](Decode-and-Runlist#古い-decode-の検出)）で止めない。
 - fit の実行ファイルが 1 つでも無ければ、何も始めずに止まる（`build.sh` でビルドする）。
 
-**param のバックアップ**: param のファイルを書き換える前に、必ず `BACKUP_DIR/param_history/<日付>/<ファイル名>.<時刻>` にコピーする（今は `/group/had/sks/Users/sryuta/backup/param_history/`。`BACKUP_DIR/param/` は param 全体を `rsync --delete` で写す別物なので使わない）。`update_param.py` などテキストの param（`lib/param.py` の `ParamFile`）、`BLC_DRFT` が書く DCDRFT の ROOT、`run_d5.py pos` が書く DCGEO のどれも同じ。
+**param のバックアップ**: param のファイルを書き換える前に、必ず `BACKUP_DIR/param_history/<日付>/<ファイル名>.<時刻>` にコピーする（今は `/group/had/sks/Users/sryuta/backup/param_history/`。`BACKUP_DIR/param/` は param 全体を `rsync --delete` で写す別物なので使わない）。`update_param.py` などテキストの param（`common.lib.param` の `ParamFile`）、`BLC_DRFT` が書く DCDRFT の ROOT、`run_d5.py pos` が書く DCGEO のどれも同じ。
 
 **param のファイルが無い run**: `update_param.py` は、書き先の param（`..._runXXXXX_<S>`）が無ければ、同じ種類の param のうち同じ粒子で run 番号がいちばん近いもの（同じ距離なら小さい run）を写して作る。同じ粒子のものが無ければもう片方の粒子、それも無ければテンプレート。どこから作ったかは警告で出る。fit で書かなかった行（BAC・KVC の決まらなかった行、組の外の検出器など）は、写した元の値になる。
 
