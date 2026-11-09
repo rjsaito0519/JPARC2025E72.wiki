@@ -1,6 +1,6 @@
 # myanalysis
 
-E72 ビームラインと TPC の較正の使い方メモ。
+E72 ビームラインと TPC の較正の使い方メモ。共通コードは `common/`、表示用は `macro/`、物理ノートは analyzer `docs/`（この wiki が手順の正本）。
 
 ```mermaid
 flowchart LR

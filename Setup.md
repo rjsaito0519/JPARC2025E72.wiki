@@ -1,18 +1,24 @@
 # セットアップ
 
 ```bash
-cp lib/paths_example.py lib/paths.py   # ANALYZER_DIR, PARAM_DIR, DATA_DIR, OUTPUT_DIR, BACKUP_DIR, WORK_DIR
+cp common/lib/paths_example.py common/lib/paths.py   # または lib/…（トップ lib → common/lib の symlink）
 ./build.sh                             # → bin/
 ./link.sh                              # 主なスクリプトを最上位にリンク
 ```
 
+共通コードは `common/`（C++: `include/`・`src/`、Python: `lib/`）。トップの `lib` は `common/lib` への symlink なので、既存の `from lib import …` はそのまま使える。
+
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
+
+- **本番の数値処理:** `calibration/src`・`analysis/src` → `bin/` を優先。次点は `calibration/scripts`・`analysis/scripts`
+- **表示・手作業の便利物:** `macro/`（例: evdisp、`macro/calib/` の検査用 `.C`）
+- **文書:** 使い方はこの wiki。物理ノートは analyzer `docs/`（myanalysis の `docs/` はポインタのみ）
 
 decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 
 ## 較正スクリプトに共通の動き
 
-`run_hodo.py`・`run_dcprm.py`・`run_d5.py` は同じ形で使う（共通の部品は `lib/runner.py`）。
+`run_hodo.py`・`run_dcprm.py`・`run_d5.py` は同じ形で使う（共通の部品は `lib/runner.py` = `common/lib/runner.py`）。
 
 ```
 run_XXX.py <run...> <mode> [--kaon] [--debug] [--force] [そのスクリプトだけのオプション]
