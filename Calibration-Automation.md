@@ -6,7 +6,7 @@
 
 | コマンド | 内容 |
 |---|---|
-| `./iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | `run_dcprm resi` →（exit 2）decode → 繰り返し |
+| `./iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し |
 | `./iterate_d5_align.py <run> [--kaon] [--max-iter N]` | `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
 | `./iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc]` | `hdprm` → decode → `t0` → decode → `hdphc` → decode（**1パス**、収束ループではない） |
 
@@ -23,13 +23,13 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
 ```
 
-`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。各 step の `rc` は `steps` 配列に残る。
+`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止で `stopped`、全完走で `finished`。
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
 **YAML 検査:** 未知の top-level / step に無関係な option は実行前に拒否。`kaon` / `force` / step のフラグ（`bcin`, `ftof`, `allow_skip` 等）は YAML の bool のみ（`"false"` 文字列や `1` は不可）。`run` ≥ 1、`max_iter` は 1–100。
 
-**例 YAML の注意:** Hodo 更新後に DC を回すと、古い Bc* ROOT だと `input_check` が止める。非対話では先に必要な decode を済ませるか、入力が fresh である前提で使う。D5 段は BcIn/BcOut の t0/drift/resi 等が済んだ run 向け（手順は analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
+**例 YAML の注意:** Hodo のあとに DC が来る場合、`iterate_dc_resi` が chamber ROOT 欠落または param が decode より新しいとき **先に 1 回 decode** する（`--force` 常用はしない）。例の `d5_align` は BcIn/BcOut の t0/drift/resi/reso 等が済んだ run 向け（analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。未較正 run では `hodo`+`dc_resi` までにするか、D5 前に必要な段を別途済ませる。
 
 ## 関連
 
