@@ -37,6 +37,8 @@ BcIn と BcOut それぞれについて:
 
 ## resi と reso の反復
 
+1 run の resi ⇄ decode を回す薄いラッパ: `./iterate_dc_resi.py <run> [--bcin|--bcout]`（[[Calibration-Automation]]）。
+
 - `resi` はいまの Ofs への相対的な補正なので、**更新したら必ず decode し直してから**次の `resi` をする（古い ROOT で 2 回かけると二重になる。[[古い decode の検出|Decode-and-Runlist]] が止める）。
 - `reso` は exclusive な残差（その面を抜いて fit）の pull を使う。analyzer の `UserBcInTracking.cc` / `UserBcOutTracking.cc` の `#define FillPullExclusive 1` で埋まるヒストを読む。
 - `reso` の Res の束ね方: 既定は a と b で 1 つの Res、`--separate` で a・b 別、`--all` で BLC1 と BLC2 をまとめて 1 つ（`--all --separate` で 4 グループ）。

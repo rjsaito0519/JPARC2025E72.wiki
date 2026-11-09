@@ -69,3 +69,12 @@ conf がなければ run 番号に応じたテンプレート（`param/conf/` �
 - リンク先が別の粒子の decode（K なのに `_Pi`）→ 止まる。
 
 `--force` で確認せずに続ける。DCGEO は BLC1 と BLC2 で 1 ファイルなので、BcIn の resi で DCGEO を更新すると BcOut の ROOT もこの警告になる。
+
+## decode の成功判定
+
+`myrun.py` のプロセス exit だけでは、FAILED の run があっても成功に見える場合がある。較正の iterate（`iterate_dc_resi` / `iterate_d5_align` / `iterate_hodo_chain`）は `lib/decode_run.py` 経由で:
+
+1. `runmanager/stat/<runlist stem>.json` の期待 run がすべて `DONE`
+2. runlist の各 `root` が decode 開始時刻以降に更新されている（古い ROOT の残存を拒否）
+
+を満たしてから次の fit に進む。詳細は [[Calibration-Automation]]。

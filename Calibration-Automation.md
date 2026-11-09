@@ -1,0 +1,28 @@
+# 較正の自動化（iterate / dispatch）
+
+手動の `create_runlist` → `myrun` → `run_*.py` の代わりに、薄いラッパで反復・連鎖できる。実 decode は analyzer の `runmanager/myrun.py`。成功判定は **プロセスの exit だけに頼らず**、`lib/decode_run.py` が stat の DONE と出力 ROOT の鮮度を見る（[[Decode-and-Runlist#decode-の成功判定]]）。
+
+## 1 run 用 iterator
+
+| コマンド | 内容 |
+|---|---|
+| `./iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | `run_dcprm resi` →（exit 2）decode → 繰り返し |
+| `./iterate_d5_align.py <run> [--kaon] [--max-iter N]` | `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
+| `./iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc]` | `hdprm` → decode → `t0` → decode → `hdphc` → decode（**1パス**、収束ループではない） |
+
+いずれも `--dry-run` でコマンド列だけ表示。runlist は既定で `runmanager/runlist/e72/{hodo,bcout,bcin}_runXXXXX.yml`（D5 の scratch は `run_d5 ref` が書く）。
+
+## 共通 YAML（`calib_dispatch`）
+
+```bash
+./calib_dispatch.py start calibration/config/calib_dispatch_example.yml --dry-run
+./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
+```
+
+`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。
+
+**例 YAML の注意:** Hodo 更新後に DC を回すと、古い Bc* ROOT だと `input_check` が止める。非対話では先に必要な decode を済ませるか、入力が fresh である前提で使う。D5 段は BcIn/BcOut の t0/drift/resi 等が済んだ run 向け（手順は analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
+
+## 関連
+
+- [[DC-Calibration]] · [[D5]] · [[Hodoscope-Calibration]] · [[Decode-and-Runlist]] · [[Setup]]

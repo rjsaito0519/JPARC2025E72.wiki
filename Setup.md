@@ -6,7 +6,9 @@ cp lib/paths_example.py lib/paths.py   # ANALYZER_DIR, PARAM_DIR, DATA_DIR, OUTP
 ./link.sh                              # 主なスクリプトを最上位にリンク
 ```
 
-decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。
+C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
+
+decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 
 ## 較正スクリプトに共通の動き
 

@@ -1,4 +1,4 @@
-**[[Home]]** · [[Setup]] · [[Decode-and-Runlist]]
+**[[Home]]** · [[Setup]] · [[Decode-and-Runlist]] · [[Calibration-Automation]]
 
 **較正**
 
