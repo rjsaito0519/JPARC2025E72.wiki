@@ -5,7 +5,7 @@ cp common/lib/paths_example.py common/lib/paths.py
 ./build.sh                             # → bin/
 ```
 
-共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。トップの symlink は人が回す入口だけ（`run_*.py` / `create_runlist.py` / `dst_create_runlist.py` / `iterate_*.py`）。`post_*`・`merge_*`・`calib_*`・`set_tdc_window` などはトップに置かず `calibration/scripts/…` を直接使う（`run_*` からも呼ぶ）。
+共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。トップの symlink は人が回す入口だけ（`run_*.py` / `create_runlist.py` / `dst_create_runlist.py` / `iterate_*.py` / **`calib_session.py` / `calib_dispatch.py`**）。自動化の日常入口は `calib_session` → `calib_dispatch`。`post_*`・`merge_*`・その他の `calib_*`・`set_tdc_window` などはトップに置かず `calibration/scripts/…` を直接使う（`run_*` からも呼ぶ）。
 
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
 

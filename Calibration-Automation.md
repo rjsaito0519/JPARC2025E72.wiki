@@ -1,5 +1,7 @@
 # 較正の自動化（iterate / dispatch）
 
+日常の入口はトップの `./calib_session.py` → `./calib_dispatch.py`（symlink → `calibration/scripts/`）。`iterate_*` もトップにあるが、dispatch が呼ぶ部品／切り分け用。`adopt_hdphc_round` / `extra_hdphc_iter` / `post_*` はトップに出さず `calibration/scripts/…` を直接使う。
+
 手動の `create_runlist` → `myrun` → `run_*.py` の代わりに、薄いラッパで反復・連鎖できる。実 decode は analyzer の `runmanager/myrun.py`。成功判定は **プロセスの exit だけに頼らず**、`lib/decode_run.py` が stat の DONE と出力 ROOT の鮮度を見る（[[Decode-and-Runlist#decode-の成功判定]]）。
 
 ## 1 run 用 iterator
@@ -25,12 +27,12 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ## 較正 session（run / 較正粒子 / 運動量）
 
 ```bash
-./calibration/scripts/calib_session.py init 3774 --calib-particle pion --target both
-./calibration/scripts/calib_session.py show 3774
+./calib_session.py init 3774 --calib-particle pion --target both
+./calib_session.py show 3774
 # 表に運動量がないときだけ:
-./calibration/scripts/calib_session.py init 9999 --calib-particle pion --target hodo \
+./calib_session.py init 9999 --calib-particle pion --target hodo \
   --momentum 0.9 --beam-particle pion --charge -1 --write-table
-./calibration/scripts/calib_dispatch.py start results/calib/run03774/calib_session.yml --dry-run
+./calib_dispatch.py start results/calib/run03774/calib_session.yml --dry-run
 ```
 
 - `calib_particle` は較正の粒子窓（π/K）。`beam_particle` はビーム種。混同しない。
@@ -40,15 +42,15 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ## 共通 YAML（`calib_dispatch`）
 
 ```bash
-./calibration/scripts/calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
-./calibration/scripts/calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
-./calibration/scripts/calib_dispatch.py status calibration/config/calib_dispatch_example.yml
-./calibration/scripts/calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
-./calibration/scripts/calib_dispatch.py hold   calibration/config/calib_dispatch_example.yml --reason "human flag"
-./calibration/scripts/calib_dispatch.py decide calibration/config/calib_dispatch_example.yml --action refit|continue [--note TEXT]
-./calibration/scripts/calib_dispatch.py approve calibration/config/calib_dispatch_example.yml [--note TEXT]
-./calibration/scripts/calib_dispatch.py revoke  calibration/config/calib_dispatch_example.yml [--reason TEXT]
-./calibration/scripts/calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
+./calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
+./calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
+./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
+./calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
+./calib_dispatch.py hold   calibration/config/calib_dispatch_example.yml --reason "human flag"
+./calib_dispatch.py decide calibration/config/calib_dispatch_example.yml --action refit|continue [--note TEXT]
+./calib_dispatch.py approve calibration/config/calib_dispatch_example.yml [--note TEXT]
+./calib_dispatch.py revoke  calibration/config/calib_dispatch_example.yml [--reason TEXT]
+./calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
 ```
 
 `steps` に `hodo` / `dc_chamber` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止または `stop` 要求で `stopped`、`EXIT_CHECK` または手動 `hold` で **`held`**、全完走で **`awaiting_final_approval`**（自動では承認しない）、人間が `approve` すると **`approved`**。
