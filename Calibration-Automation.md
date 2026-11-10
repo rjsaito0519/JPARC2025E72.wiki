@@ -14,7 +14,7 @@
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
-**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅を journal に記録（`OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/`）。回ごとの QA PDF は出さない。終了後 `auto` なら幅が最小の round の HDPHC を復元して最終 decode＋QA 1 回。`--adopt K` で手動指定。後から変えるときは `./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]`。連鎖後に **もう 1 回だけ**足すときは `./extra_hdphc_iter.py <run>`（journal を消さず次 round を append。live HDPHC は新しい write のまま。完走済みなら最終承認をクリア）。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
+**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅と fit QA PDF を `hdphc_rounds/round_XX/` に記録。終了後 `auto` なら幅が最小の round の HDPHC を復元 → 最終 decode → `run_hodo hdphc --qa-only --adopted-round K`（param 非書き込みの post-adopt QA＋manifest）。`--adopt K` で手動指定。後から変えるときは `calibration/scripts/adopt_hdphc_round.py <run> <K> [--kaon] [--decode]`。連鎖後に **もう 1 回だけ**足すときは `calibration/scripts/extra_hdphc_iter.py <run>`（journal を消さず次 round を append。live HDPHC は新しい write のまま。完走済みなら最終承認をクリア）。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
 
 Hodo の hdprm / t0、および **採用後の最終 hdphc** では、detector 別 PDF を 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（手動は `calibration/scripts/merge_hodo_qa_pdf.py` / `post_hodo_qa_slack.py`。詳細は [[Hodoscope-Calibration]]）。DC / D5 も連結せず既存 PDF を投稿（`run_dcprm` / `run_d5`。再送は `calibration/scripts/post_dc_qa_slack.py` / `post_d5_qa_slack.py`）。明らかな失敗（merge 失敗・`EXIT_CHECK`・D5 `SETTLED` 等）はスレッドへ短文のみ。品質は人が PDF を見て判断。
 

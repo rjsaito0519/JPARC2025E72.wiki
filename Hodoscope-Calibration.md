@@ -64,10 +64,10 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 
 各回:
 
-1. `run_hodo.py <run> hdphc --skip-qa`（中間の QA 連結・Slack はしない）
+1. `run_hodo.py <run> hdphc --skip-qa`（中間の QA 連結・Slack はしない。fit 自体は detector 別 PDF を書く）
 2. Hodo decode
 3. `DATA_DIR/runXXXXX_Hodo.root` の CBTOF/CTOF（FTOF 時は CFTOF 含む）を Y 投影し、セグメント横断の robust half-width `(q84−q16)/2` の中央値をスコア化
-4. 現行 `HodoPHCParam_runXXXXX_<S>` を `OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/round_XX/` にコピーし、`journal.jsonl` に 1 行追記（ログにも `hdphc round k: width=...`）
+4. 現行 `HodoPHCParam_runXXXXX_<S>` と **その回の fit QA PDF** を `OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/round_XX/`（PDF は `qa/`）へコピーし、`journal.jsonl` に 1 行追記（`qa_kind=fit`。ログにも `hdphc round k: width=...`）
 
 終了後:
 
@@ -75,13 +75,13 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 - `--adopt K`: K 番目を採用
 - `--skip-hdphc-adopt`: 最後の write のまま終了（復元しない）
 
-採用後に HDPHC を復元 → 最終 decode → QA 連結 / Slack を **1 回だけ**。モニター表は同 dir の `summary.txt`。回ごとの QA PDF アーカイブはしない。
+採用後に HDPHC を復元 → 最終 decode → `run_hodo.py <run> hdphc --qa-only --adopted-round K`（**parameter は書かない**。最終 decode 上で fit 図を再生成し、連結・Slack・manifest。`qa_kind=post_adopt`）。最後の round の残存 PDF をそのまま最終 QA には使わない。モニター表は同 dir の `summary.txt`。
 
 手動で後から差し替える:
 
 ```bash
-./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]
-./extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に +1 回（journal append）
+calibration/scripts/adopt_hdphc_round.py <run> <K> [--kaon] [--decode]
+calibration/scripts/extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に +1 回（journal append）
 ```
 
 `calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。
