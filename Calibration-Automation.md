@@ -51,6 +51,8 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 **stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
 
+**Slack 操作 Bot（任意）:** Socket Mode で `/calib status|stop|resume <run>`。`pip install slack-bolt` のあと `slack_local.yml` に `bot_enabled: true` / `app_token` / `allowed_user_ids`（`allowed_channel_ids` 空なら投稿先 `channel_id` のみ）を書き、Slack アプリに slash `/calib` と Socket Mode を有効化してから `python3 calibration/scripts/calib_slack_bot.py`。session YAML（`calib_session.py init`）が必要。`resume` はバックグラウンド起動（完走を待たない）。`start`・hdphc 追加反復・任意 shell は出さない。
+
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
 **YAML 検査:** 未知の top-level / step に無関係な option は実行前に拒否。`kaon` / `force` / step のフラグ（`bcin`, `ftof`, `allow_skip` 等）は YAML の bool のみ（`"false"` 文字列や `1` は不可）。`run` ≥ 1、`max_iter` は 1–100。
