@@ -14,7 +14,7 @@
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
-**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅を journal に記録（`OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/`）。回ごとの QA PDF は出さない。終了後 `auto` なら幅が最小の round の HDPHC を復元して最終 decode＋QA 1 回。`--adopt K` で手動指定。後から変えるときは `./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
+**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅を journal に記録（`OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/`）。回ごとの QA PDF は出さない。終了後 `auto` なら幅が最小の round の HDPHC を復元して最終 decode＋QA 1 回。`--adopt K` で手動指定。後から変えるときは `./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]`。連鎖後に **もう 1 回だけ**足すときは `./extra_hdphc_iter.py <run>`（journal を消さず次 round を append。live HDPHC は新しい write のまま。完走済みなら最終承認をクリア）。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
 
 Hodo の hdprm / t0、および **採用後の最終 hdphc** では、detector 別 PDF を 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（手動は `calibration/scripts/merge_hodo_qa_pdf.py` / `post_hodo_qa_slack.py`。詳細は [[Hodoscope-Calibration]]）。DC / D5 も連結せず既存 PDF を投稿（`run_dcprm` / `run_d5`。再送は `calibration/scripts/post_dc_qa_slack.py` / `post_d5_qa_slack.py`）。明らかな失敗（merge 失敗・`EXIT_CHECK`・D5 `SETTLED` 等）はスレッドへ短文のみ。品質は人が PDF を見て判断。
 
@@ -57,11 +57,11 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 **stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可（**`held` では不可**）。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
 
-**hold / decide（#24 第一スライス）:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動で `held`（`hold.source=exit_check`）。手動は `hold --reason …`（`running` なら `hold_requested`、`stopped` なら即 `held`）。`held` のままでは `resume` できない。先に `decide --action refit`（同 index 再実行）または `continue`（CHECK 等でも次 index へ進む）。判断は `hold` オブジェクトと `hold_journal.jsonl` に残る。`update_param` 前ゲート・自動閾値・channel 要確認は未実装。Slack `/calib hold|decide` はまだ出さない。
+**hold / decide（#24 第一スライス）:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動で `held`（`hold.source=exit_check`）。手動は `hold --reason …`（`running` なら `hold_requested`、`stopped` なら即 `held`）。`held` のままでは `resume` できない。先に `decide --action refit`（同 index 再実行）または `continue`（CHECK 等でも次 index へ進む）。判断は `hold` オブジェクトと `hold_journal.jsonl` に残る。`update_param` 前ゲート・自動閾値・channel 要確認は未実装。
 
-**最終承認（#25 第一スライス）:** 処理完走 ≠ 較正完了。完走で `awaiting_final_approval`（`finished=true`）になり、run スレッドへ短文（subject_sha 先頭 + `/calib approve <run>`）。`approve` / `revoke` は CLI または Slack。承認対象の版（subject）は plan・step rc・hold・HDPRM/HDPHC hash 等。`adopt_hdphc_round` や `revoke` 後は再確認待ち。Web 最終確認画面・PDF 集約変更は未実装。旧 state の `status=finished` は awaiting 扱い。
+**最終承認（#25 第一スライス）:** 処理完走 ≠ 較正完了。完走で `awaiting_final_approval`（`finished=true`）になり、run スレッドへ短文（subject_sha 先頭 + `/calib approve <run>`）。`approve` / `revoke` は CLI または Slack。承認対象の版（subject）は plan・step rc・hold・HDPRM/HDPHC hash 等。`adopt_hdphc_round` / `extra_hdphc_iter` / `revoke` 後は再確認待ち。Web 最終確認画面・PDF 集約変更は未実装。旧 state の `status=finished` は awaiting 扱い。
 
-**Slack 操作 Bot（任意）:** Socket Mode で `/calib status|stop|resume|approve|revoke <run>`。`pip install slack-bolt` のあと `slack_local.yml` に `bot_enabled: true` / `app_token` / `allowed_user_ids`（`allowed_channel_ids` 空なら投稿先 `channel_id` のみ）を書き、Slack アプリに slash `/calib` と Socket Mode を有効化してから `python3 calibration/scripts/calib_slack_bot.py`。session YAML（`calib_session.py init`）が必要。`resume` はバックグラウンド起動（完走を待たない）。`start`・hdphc 追加反復・任意 shell は出さない。
+**Slack 操作 Bot（任意）:** Socket Mode で `/calib status|stop|resume|approve|revoke|hdphc-again <run>`、`/calib hold <run> <reason...>`、`/calib decide <run> refit|continue`。`pip install slack-bolt` のあと `slack_local.yml` に `bot_enabled: true` / `app_token` / `allowed_user_ids`（`allowed_channel_ids` 空なら投稿先 `channel_id` のみ）を書き、Slack アプリに slash `/calib` と Socket Mode を有効化してから `python3 calibration/scripts/calib_slack_bot.py`。session YAML（`calib_session.py init`）が必要。`resume` / `hdphc-again` はバックグラウンド起動（完走を待たない）。`start`・任意 shell は出さない。
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 

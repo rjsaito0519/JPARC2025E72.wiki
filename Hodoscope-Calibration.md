@@ -81,9 +81,10 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 
 ```bash
 ./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]
+./extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に +1 回（journal append）
 ```
 
-`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Web 比較 UI は別 issue（#23）。
+`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。Web 比較 UI は別 issue（#23）。
 
 ## PHC を使うセグメント
 
