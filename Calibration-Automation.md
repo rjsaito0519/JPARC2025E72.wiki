@@ -65,6 +65,8 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 **channel 要確認（#24）:** `OUTPUT_DIR/calib/runXXXXX/channel_flags.jsonl`。`calib_dispatch flag-channel|clear-channel`、Slack `/calib flag|clear`。open な `needs_review` があると当該 mode の param 書き込みを拒否（fit 実行自体は可）。anomaly の auto candidate も同ファイルへ追記。
 
+**後続未検証 cascade（#24）:** hold / flag 時に依存 step（`hodo`→`dc_*`+`d5_align`、`dc_*`→`d5_align`）を state の `unverified` にマーク。`decide refit` の resume は当該 index と unverified の最小から。成功 step で解除。`approve` は unverified 残存または open `needs_review` があると拒否。
+
 **最終承認（#25 第一スライス）:** 処理完走 ≠ 較正完了。完走で `awaiting_final_approval`（`finished=true`）になり、run スレッドへ短文（subject_sha 先頭 + `/calib approve <run>`）。`approve` / `revoke` は CLI または Slack。承認対象の版（subject）は plan・step rc・hold・HDPRM/HDPHC hash 等。`adopt_hdphc_round` / `extra_hdphc_iter` / `revoke` 後は再確認待ち。Web 最終確認画面・PDF 集約変更は未実装。旧 state の `status=finished` は awaiting 扱い。
 
 **Slack 操作 Bot（任意）:** Socket Mode で `/calib status|stop|resume|approve|revoke|hdphc-again <run>`、`/calib hold <run> <reason...>`、`/calib decide <run> refit|continue`。`pip install slack-bolt` のあと `slack_local.yml` に `bot_enabled: true` / `app_token` / `allowed_user_ids`（`allowed_channel_ids` 空なら投稿先 `channel_id` のみ）を書き、Slack アプリに slash `/calib` と Socket Mode を有効化してから `python3 calibration/scripts/calib_slack_bot.py`。session YAML（`calib_session.py init`）が必要。`resume` / `hdphc-again` はバックグラウンド起動（完走を待たない）。`start`・任意 shell は出さない。
