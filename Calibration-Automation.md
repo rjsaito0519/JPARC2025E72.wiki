@@ -102,15 +102,15 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **awaiting final QA:** 完走（または continue で最終 index を超えたとき）の Slack／ログは `plan=[…] last=<step> rc=… stage=<副段階>` を付ける。副段階は `progress.jsonl` の `substage`（hodo: `hdprm`/`t0`/`hdphc[i]`、dc_chamber: `t0`/`drift`/`resi[pass=i]`/`reso[pass=i]`、dc_resi: 同、d5_align: `ref[pass=i]`/`pos[pass=i]`/`bcin_resi[pass=i]`）。`last_check_reason` があれば短く添える。
 
-**step 成功ゲート（既定）:** 各 dispatch step（副段階含む）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。`auto: true` のときはこのゲートを出さない。  
-- **次へ進む** → `decide continue` + 背景 `resume`（次の副段階へ）  
-- **手直ししてやり直し** → `decide refit` + 背景 `resume`（同じ step から）  
-- **止める** → `held` のまま（あとで手直しや `/calib decide` / `/calib retry`）  
+**step 成功ゲート（既定）:** 各 dispatch step（副段階含む）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。プロセス内で Slack/CLI の decide を待つ（`gate_waiter`）。`auto: true` のときはこのゲートを出さない。  
+- **次へ進む** → `decide continue`（waiter ありなら同一プロセスが次へ；無ければ背景 `resume`）  
+- **手直ししてやり直し** → `decide refit`（同上）  
+- **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
 **PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。`/calib phc-accept <run>`（またはボタン）で全部採用、または `/calib phc-range <run> <det> <first> <last>`。確定後は `phc_conf.py` 更新 → `decide refit` + 背景 `resume`。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
-**pre-write ゲート / 自動異常 / channel flag / cascade / 最終承認 / Slack Bot / Web:** 従来どおり（`calib_dispatch`・`calib_slack_bot`・`final_approval_web`）。session YAML は `./calib.py` が作る。Bot の `/calib resume` 等はバックグラウンド起動。
+**Slack Bot（クラスタ1本）:** step_gate / 最終承認のボタン反応には Socket Mode の `calib_slack_bot` が必要（PDF 通知投稿だけなら `enabled:true` + bot token で可）。`slack_local.yml` に **`bot_enabled: true`**, **`app_token` (xapp-…)**, **`allowed_user_ids`** が無いと ensure は skip し、ボタンは無反応のまま。cw01–08 全体で **1 プロセスだけ**。`./calib.py` / `calib_dispatch` start・resume（および step_gate 待ち）時に `ensure_slack_bot` が共有 heartbeat（`results/calib/slack_bot/heartbeat.json`）を見て、生きていれば起動せず、stale ならそのホストで tmux セッション `e72_calib_slack_bot` を立てる。`--auto` / dry-run では ensure しない。手動フォールバック: `python3 calibration/scripts/calib_slack_bot.py`。CLI は `./ops.py decide <run> continue|refit`（waiter 無しなら続けて `resume`）。session YAML は `./calib.py` が作る。
 
 **続行:** exit 0 のみ既定で次へ。`EXIT_SKIP` (4) は `allow_skip: true` のときだけ続行。
 
