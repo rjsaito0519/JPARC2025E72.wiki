@@ -98,7 +98,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **stop / resume:** `stop` は kill せず `stop_requested`。step 境界で `stopped`。`resume` は `status=stopped` のときだけ（**`held` では不可** → 先に decide）。
 
-**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held`。手動は `./ops.py hold` または Slack。`decide refit|continue` のあと resume。**`EXIT_CHECK` / 手動 hold / FAIL 等での停止は Slack スレッドへ短文通知**（設定が有効なとき。失敗しても held/exit 自体は変えない）。PHC のレンジ提案はその専用メッセージが先に出るので、汎用 held 通知は重ねない。
+**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held` し、**step_gate と同様にプロセス内で Slack/CLI を待つ**（`gate_waiter`；`sys.exit` しない）。汎用 EXIT_CHECK は Proceed / Refit / Stop ボタン。PHC レンジ提案があるときは専用 Accept / Custom を優先（汎用ボタンは重ねない）。手動 hold は `./ops.py hold` または Slack。`decide refit|continue` は waiter ありなら同一プロセスが続き、無ければ従来どおり resume。FAIL 等のハード停止は従来どおり `stopped` + exit。
 
 **awaiting final QA:** 完走（または continue で最終 index を超えたとき）の Slack／ログは `plan=[…] last=<step> rc=… stage=<副段階>` を付ける。副段階は `progress.jsonl` の `substage`（hodo: `hdprm`/`t0`/`hdphc[i]`、dc_chamber: `t0`/`drift`/`resi[pass=i]`/`reso[pass=i]`、dc_resi: 同、d5_align: `ref[pass=i]`/`pos[pass=i]`/`bcin_resi[pass=i]`）。`last_check_reason` があれば短く添える。
 
@@ -108,9 +108,11 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
-**PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。`/calib phc-accept <run>`（またはボタン）で全部採用、または `/calib phc-range <run> <det> <first> <last>`。確定後は `phc_conf.py` 更新 → `decide refit` + 背景 `resume`。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
+**PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。**Accept 提案レンジ** で全部採用、または **Custom range** ボタン → モーダルで `det` / `first` / `last` を入力（slash フォールバック: `/calib phc-range <run> <det> <first> <last>`）。確定後は `phc_conf.py` 更新 → `decide refit`（waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
-**Slack Bot（クラスタ1本）:** step_gate / 最終承認のボタン反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
+**caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で 1 run ずつ直列実行（各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
+
+**Slack Bot（クラスタ1本）:** step_gate / EXIT_CHECK / 最終承認 / PHC モーダルの反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
 
 **既存アプリへ Socket Mode を足す（新しい bot は不要）:**
 
