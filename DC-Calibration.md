@@ -35,13 +35,13 @@ BcIn と BcOut それぞれについて:
 | `resi` | `BLC_residual` | 各面の残差の中心 → DCGEO の Ofs に**足す** | `param/DCGEO/e72/DCGeomParam_runXXXXX_<S>` |
 | `reso` | `BLC_pull` | exclusive な pull の幅 p → グループ内の Res を共通の `p × 平均(Res)` にする | 同上（Res 列） |
 
-## resi と reso の反復
+## 1 chamber チェーンと resi/reso 反復
 
-1 run の resi ⇄ decode を回す薄いラッパ: `./iterate_dc_resi.py <run> [--bcin|--bcout]`（[[Calibration-Automation]]）。
+1 run・1 chamber の全段階ラッパ: `./iterate_dc_chamber.py <run> [--bcin|--bcout]`（t0→decode→drift→decode→resi 反復→reso 反復）。resi / reso だけなら `./iterate_dc_resi.py` / `./iterate_dc_reso.py`（[[Calibration-Automation]]）。`calib_dispatch` の step 名は `dc_chamber`（全段階）と `dc_resi`（resi のみ）。
 
 - `resi` はいまの Ofs への相対的な補正なので、**更新したら必ず decode し直してから**次の `resi` をする（古い ROOT で 2 回かけると二重になる。[[古い decode の検出|Decode-and-Runlist]] が止める）。
 - `reso` は exclusive な残差（その面を抜いて fit）の pull を使う。analyzer の `UserBcInTracking.cc` / `UserBcOutTracking.cc` の `#define FillPullExclusive 1` で埋まるヒストを読む。
-- `reso` の Res の束ね方: 既定は a と b で 1 つの Res、`--separate` で a・b 別、`--all` で BLC1 と BLC2 をまとめて 1 つ（`--all --separate` で 4 グループ）。
+- `reso` の Res の束ね方: 既定は a と b で 1 つの Res、`--separate` で a・b 別、`--all` で BLC1 と BLC2 をまとめて 1 つ（`--all --separate` で 4 グループ）。chamber チェーンは `--separate` のみ透過（`--all` は使わない）。
 
 ## 収束の判定（resi・reso）
 
