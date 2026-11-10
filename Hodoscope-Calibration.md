@@ -95,4 +95,4 @@ chmod 600 calibration/config/slack_local.yml
 # token / channel_id を書く（gitignore。環境変数は使わない。読込時も 0600 に直す）
 ```
 
-再送のみ（較正は回さない）: `calibration/scripts/post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--pdf PATH] [--dry-run]`。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。
+再送のみ（較正は回さない）: `calibration/scripts/post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--pdf PATH] [--dry-run]`。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。`channel_id` を変えたら新しい親投稿を作り、旧 thread は同ファイルの `history` へ退避する（failure dedup も引き継がない）。
