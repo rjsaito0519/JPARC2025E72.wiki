@@ -14,6 +14,8 @@
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
+Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結する（`merge_hodo_qa_pdf` / `run_hodo` 内。詳細は [[Hodoscope-Calibration]]）。
+
 DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `apply_key` と param 内容 hash で二重適用を防ぐ（write 前 `pending` → write 後 `written`）。fit ROOT の mtime だけでは判定しない。
 
 いずれも `--dry-run` でコマンド列だけ表示。runlist は既定で `runmanager/runlist/e72/{hodo,bcout,bcin}_runXXXXX.yml`（D5 の scratch は `run_d5 ref` が書く）。

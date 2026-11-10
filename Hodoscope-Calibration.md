@@ -82,4 +82,7 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 | 何 | 場所 |
 |---|---|
 | fit の PDF | `results/img/runXXXXX/`（例: `run02580_T0_Offset_Pi.pdf`） |
+| 段階の連結 QA PDF | 同 dir（例: `run02580_hodo_hdprm_Pi.pdf`）。detector 別 PDF は残す |
 | fit の結果（`update_param.py` が読む） | `results/root/runXXXXX/`（例: `run02580_T0_Offset_Pi.root`） |
+
+`run_hodo` の hdprm / t0 / hdphc 成功後、detector 別 PDF を `pdfunite` で 1 冊に連結する（ページ再描画なし。順は `HODO_DETECTORS`）。欠落・破損時は不完全 QA として `EXIT_CHECK`。手動: `./merge_hodo_qa_pdf.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--dry-run]`。
