@@ -19,8 +19,13 @@
 
 - **初めての run:** 先に `./calib.py <run> --init`。`DATA_DIR/runXXXXX_Hodo.root` が無ければ `create_runlist --hodo RUN 0` → decode。あれば「ある」と表示して終了（session は作らない）。その場で窓を書いてから通常の `./calib.py <run>`。
 - 起動時に「UserParam 起点・create_runlist 込み」と短い announce が出る。
-- session が無ければ flags から作成し、そのまま start。あれば再利用。
-- `status=stopped` なら同じ `./calib.py <run>` で resume。
+- session が無ければ flags から作成し、そのまま start。
+- **履歴があるとき**（`results/calib/runXXXXX/calib_dispatch_state.json`）:
+  - **TTY**: 要約（status / step / `progress.jsonl` 末尾）を出して **続きから / 初めから** を聞く
+  - **非対話**: **続きから**（`stopped` は resume、`held` は decide continue → resume）
+  - **`--force`**: **初めから**（state クリア + `progress.jsonl` リセット + start。running 中は不可）
+  - 完了済み（`awaiting_final_approval` / `approved`）は勝手に続けず、`--force` で初めから、または approve/revoke
+- 進捗ログ: `results/calib/runXXXXX/progress.jsonl`（dispatch step 単位の追記）
 - **Hodo の TDC window が未設定**（UserParam がテンプレのまま／欠）なら連鎖が `EXIT_CHECK` で止まり `held`。ROOT が無いときは案内で `--init` を促す。書いたあと `./ops.py decide <run> refit` → `./ops.py resume <run>`（または `./calib.py <run>`）。詳細は [[TDC-Window]] / [[Hodoscope-Calibration]]。
 - 表に運動量がないときは TTY なら対話で聞く（非対話は `--momentum`）。D5 の `create_runlist --d5` も同じ運動量を使う。
 - 判断（hold / decide / approve / resume の主経路）は **Slack**。kekcc で立ち上げたらあとは Slack で完結する想定。
