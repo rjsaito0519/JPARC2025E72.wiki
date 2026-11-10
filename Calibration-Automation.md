@@ -57,7 +57,9 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 **stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可（**`held` では不可**）。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
 
-**hold / decide（#24 第一スライス）:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動で `held`（`hold.source=exit_check`）。手動は `hold --reason …`（`running` なら `hold_requested`、`stopped` なら即 `held`）。`held` のままでは `resume` できない。先に `decide --action refit`（同 index 再実行）または `continue`（CHECK 等でも次 index へ進む）。判断は `hold` オブジェクトと `hold_journal.jsonl` に残る。`update_param` 前ゲート・自動閾値・channel 要確認は未実装。
+**hold / decide（#24）:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動で `held`（`hold.source=exit_check`）。手動は `hold --reason …`（`running` なら `hold_requested`、`stopped` なら即 `held`）。`held` のままでは `resume` できない。先に `decide --action refit`（同 index 再実行）または `continue`（CHECK 等でも次 index へ進む）。判断は `hold` オブジェクトと `hold_journal.jsonl` に残る。
+
+**pre-write ゲート（#24 第二スライス）:** `status=held` または `hold_requested` のとき `runner.update_param` と D5 `write_ofs` は param を書かず `EXIT_CHECK`。state が無い通常の単体較正は通す。`awaiting_final_approval` / `approved` ではブロックしない。DC drift の直接書き込みは未ゲート。自動閾値・channel 要確認 Web・後続未検証 cascade は未実装。
 
 **最終承認（#25 第一スライス）:** 処理完走 ≠ 較正完了。完走で `awaiting_final_approval`（`finished=true`）になり、run スレッドへ短文（subject_sha 先頭 + `/calib approve <run>`）。`approve` / `revoke` は CLI または Slack。承認対象の版（subject）は plan・step rc・hold・HDPRM/HDPHC hash 等。`adopt_hdphc_round` / `extra_hdphc_iter` / `revoke` 後は再確認待ち。Web 最終確認画面・PDF 集約変更は未実装。旧 state の `status=finished` は awaiting 扱い。
 
