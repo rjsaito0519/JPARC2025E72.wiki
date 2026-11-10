@@ -8,7 +8,7 @@ create_runlist.py <mode> <run...> <suffix...> [--ref RUN] [--mom P]
 
 | mode | 実行ファイル | 出力の接頭辞 | suffix |
 |---|---|---|---|
-| `--hodo`（既定） | `bin/Hodoscope` | `Hodo` | `0`, `Pi_hdprm`, `Pi_t0`, `Pi_hdphc`（K は `K_...`） |
+| `--hodo`（既定） | `bin/Hodoscope` | `Hodo` | `0`, `Pi_hdprm`, `Pi_t0`, `Pi_hdphc`（K は `K_...`）。unit 既定 **50000** イベント／ジョブ |
 | `--bcin` | `bin/BcInTracking` | `BcIn` | `0`, `Pi_tdc`, `Pi_drift`, `Pi_resi`（K は `K_...`） |
 | `--bcout` | `bin/BcOutTracking` | `BcOut` | 同上 |
 | `--d5` | `bin/D5Tracking` | `D5` | `Pi`, `K`（`--mom` で中心運動量 GeV/c） |

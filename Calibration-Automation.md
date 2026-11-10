@@ -10,7 +10,8 @@
 ./calib.py 2977 --init               # Hodo.root 準備のみ（無ければ hodo 0 decode）
 ./calib.py 2977                      # pion + both（hodo→BcOut→BcIn→D5）
 ./calib.py 2977 --kaon
-./calib.py 2977 --hodo               # hodo のみ
+./calib.py 2977 --hodo               # hodo のみ（副段階ごと Slack 確認）
+./calib.py 2977 --auto --hodo        # 確認なしで一気に完走（粗い step のまま）
 ./calib.py 2977 --bcout --bcin --d5
 ./calib.py 2977 --local              # myrun --local（無しなら bsub）
 ./calib.py 2977 --dry
@@ -53,9 +54,9 @@
 | `calibration/scripts/iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し（runlist は既存 or 呼び出し側で用意） |
 | `calibration/scripts/iterate_dc_reso.py <run> [--bcout\|--bcin] [--separate] …` | 同上で `reso`（`--separate` 可） |
 | `calibration/scripts/iterate_d5_align.py <run> [--kaon] [--max-iter N] [--mom P]` | 先に `create_runlist --d5` と `--bcin …_resi` → `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
-| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K]` | window ゲート → 段ごと `create_runlist`（`{Pi\|K}_hdprm/_t0/_hdphc`）→ decode → fit。hdphc は既定 **N=3** → 採用 |
+| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K] [--only …]` | window ゲート → 段ごと `create_runlist`（`{Pi\|K}_hdprm/_t0/_hdphc`）→ decode → fit。hdphc は既定 **N=3** → 採用。`--only hdprm\|t0\|hdphc\|hdphc-adopt`（hdphc は `--hdphc-round I`）で単発 |
 
-いずれも `--local` で myrun local。`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次へ進む。window 未設定時は `--assume-window` でゲートを飛ばせる（本番では使わない）。
+いずれも `--local` で myrun local。`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次へ進む。window 未設定時は `--assume-window` でゲートを飛ばせる（本番では使わない）。`iterate_dc_chamber` は `--only t0\|drift\|resi\|reso`、`iterate_d5_align` は `--only-pass I` で副段階単発（dispatch の細かい step から呼ばれる）。
 
 **hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅と fit QA PDF を `hdphc_rounds/round_XX/` に記録。終了後 `auto` なら幅が最小の round の HDPHC を復元 → 最終 decode → `run_hodo hdphc --qa-only --adopted-round K`。後から変えるときは `calibration/scripts/adopt_hdphc_round.py`。連鎖後にもう 1 回だけ足すときは `calibration/scripts/extra_hdphc_iter.py`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
 
@@ -80,9 +81,20 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 ## 共通 YAML（`calib_dispatch`）
 
-`steps` に `hodo` / `dc_chamber` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。`status` は step 開始で `running`、連鎖停止または `stop` で `stopped`、`EXIT_CHECK` または手動 `hold` で **`held`**、全完走で **`awaiting_final_approval`**、人間が `approve` すると **`approved`**。
+**既定（確認あり）:** `./calib.py` は粗い `hodo` / `dc_chamber` / `d5_align` を副段階 step に展開する。
 
-`dc_chamber` は 1 chamber の全段階（t0→drift→resi→reso）。`local: true` を session に書くと各 iterate に `--local` が付く。
+| 旧（粗い） | 展開後（各成功後に Slack Proceed / Refit / Stop） |
+|---|---|
+| `hodo` | `hodo_hdprm` → `hodo_t0` → `hodo_hdphc`×N（round ごと）→ `hodo_hdphc_adopt` |
+| `dc_chamber` | `dc_t0` → `dc_drift` → `dc_ch_resi` → `dc_reso`（`bcin` は opts で引き継ぎ） |
+| `d5_align` | `d5_pass`×`max_iter`（収束後は `EXIT_SKIP` + `allow_skip`） |
+| `dc_resi` | そのまま（resi のみ） |
+
+**`--auto`:** session に `auto: true`。steps は粗いまま、**step_gate も副段階ゲートもスキップ**して一気に完走。
+
+手書き YAML でも `hodo` / `dc_chamber` / `dc_resi` / `d5_align` と細かい名前の両方を受け付ける。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。`status` は step 開始で `running`、連鎖停止または `stop` で `stopped`、`EXIT_CHECK` または手動 `hold` で **`held`**、全完走で **`awaiting_final_approval`**、人間が `approve` すると **`approved`**。
+
+`dc_chamber`（粗い）は 1 chamber の全段階（t0→drift→resi→reso）。`local: true` を session に書くと各 iterate に `--local` が付く。
 
 **stop / resume:** `stop` は kill せず `stop_requested`。step 境界で `stopped`。`resume` は `status=stopped` のときだけ（**`held` では不可** → 先に decide）。
 
@@ -90,11 +102,11 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **awaiting final QA:** 完走（または continue で最終 index を超えたとき）の Slack／ログは `plan=[…] last=<step> rc=… stage=<副段階>` を付ける。副段階は `progress.jsonl` の `substage`（hodo: `hdprm`/`t0`/`hdphc[i]`、dc_chamber: `t0`/`drift`/`resi[pass=i]`/`reso[pass=i]`、dc_resi: 同、d5_align: `ref[pass=i]`/`pos[pass=i]`/`bcin_resi[pass=i]`）。`last_check_reason` があれば短く添える。
 
-**step 成功ゲート（既定）:** dispatch step（`hodo` / `dc_chamber` / `d5_align` など）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。  
-- **次へ進む** → `decide continue` + 背景 `resume`（次 step へ）  
+**step 成功ゲート（既定）:** 各 dispatch step（副段階含む）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。`auto: true` のときはこのゲートを出さない。  
+- **次へ進む** → `decide continue` + 背景 `resume`（次の副段階へ）  
 - **手直ししてやり直し** → `decide refit` + 背景 `resume`（同じ step から）  
 - **止める** → `held` のまま（あとで手直しや `/calib decide` / `/calib retry`）  
-最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。
+最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
 **PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。`/calib phc-accept <run>`（またはボタン）で全部採用、または `/calib phc-range <run> <det> <first> <last>`。確定後は `phc_conf.py` 更新 → `decide refit` + 背景 `resume`。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
