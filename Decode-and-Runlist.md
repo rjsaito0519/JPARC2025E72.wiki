@@ -72,7 +72,7 @@ conf がなければ run 番号に応じたテンプレート（`param/conf/` �
 
 ## decode の成功判定
 
-`myrun.py` のプロセス exit だけでは、FAILED の run があっても成功に見える場合がある。較正の iterate（`iterate_dc_resi` / `iterate_d5_align` / `iterate_hodo_chain`）は `lib/decode_run.py` 経由で:
+`myrun.py` のプロセス exit だけでは、FAILED の run があっても成功に見える場合がある。較正の iterate（`iterate_dc_resi` / `iterate_d5_align` / `iterate_hodo_chain`）は `common.lib.decode_run` 経由で（既定は bsub、`--local` で work サーバ）:
 
 1. `runmanager/stat/<runlist stem>.json` の期待 run がすべて `DONE`
 2. runlist の各 `root` が decode 開始時刻以降に更新されている（古い ROOT の残存を拒否）

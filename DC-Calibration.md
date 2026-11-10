@@ -37,7 +37,7 @@ BcIn と BcOut それぞれについて:
 
 ## 1 chamber チェーンと resi/reso 反復
 
-1 run・1 chamber の全段階ラッパ: `./iterate_dc_chamber.py <run> [--bcin|--bcout]`（t0→decode→drift→decode→resi 反復→reso 反復）。resi / reso だけなら `./iterate_dc_resi.py` / `./iterate_dc_reso.py`（[[Calibration-Automation]]）。`calib_dispatch` の step 名は `dc_chamber`（全段階）と `dc_resi`（resi のみ）。
+1 run・1 chamber の全段階ラッパ: `calibration/scripts/iterate_dc_chamber.py <run> [--bcin|--bcout]`（t0→decode→drift→decode→resi 反復→reso 反復）。resi / reso だけなら同ディレクトリの `iterate_dc_resi.py` / `iterate_dc_reso.py`（[[Calibration-Automation]]）。dispatch の step 名は `dc_chamber`（全段階）と `dc_resi`（resi のみ）。日常起動は `./calib.py`。
 
 - `resi` はいまの Ofs への相対的な補正なので、**更新したら必ず decode し直してから**次の `resi` をする（古い ROOT で 2 回かけると二重になる。[[古い decode の検出|Decode-and-Runlist]] が止める）。
 - `reso` は exclusive な残差（その面を抜いて fit）の pull を使う。analyzer の `UserBcInTracking.cc` / `UserBcOutTracking.cc` の `#define FillPullExclusive 1` で埋まるヒストを読む。

@@ -5,7 +5,7 @@ cp common/lib/paths_example.py common/lib/paths.py
 ./build.sh                             # → bin/
 ```
 
-共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。トップの symlink は人が回す入口だけ（`run_*.py` / `create_runlist.py` / `dst_create_runlist.py` / `iterate_*.py` / **`calib_session.py` / `calib_dispatch.py`**）。自動化の日常入口は `calib_session` → `calib_dispatch`。`post_*`・`merge_*`・その他の `calib_*`・`set_tdc_window` などはトップに置かず `calibration/scripts/…` を直接使う（`run_*` からも呼ぶ）。
+共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。トップの symlink は人が回す入口だけ（**`./calib.py`** / **`./ops.py`** / `run_*.py` / `create_runlist.py` / `dst_create_runlist.py`）。自動化の日常起動は `./calib.py <run>`。状態は `./ops.py` または Slack。`iterate_*` / 旧 `calib_session`・`calib_dispatch` / `post_*`・`merge_*`・`set_tdc_window` などはトップに置かず `calibration/scripts/…` を直接使う（`run_*` からも呼ぶ）。
 
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
 
@@ -16,7 +16,7 @@ C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`
 - **ローカル symlink（gitignore）:** `group_root`（グループデータ）、`param` → `analyzer/.../submodule/param`（書き込みの正は `PARAM_DIR`）
 - **通知設定（gitignore・環境変数は使わない）:** `calibration/config/slack_local.yml`（QA PDF 投稿と明らかな失敗の短文）、`calibration/config/discord_local.yml`（`iterate_tpc_calib` の job 完了テキスト）。それぞれ `*.example.yml` をコピーし `chmod 600`（読込時も 0600 に直す）。品質判断は人が Slack の PDF を見て行う
 
-decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
+decode は analyzer の `runmanager/myrun.py <runlist>`（既定 bsub）。`--local` で work サーバ。`./calib.py --local` / iterate の `--local` がそれを渡す。成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 
 ## 較正スクリプトに共通の動き
 

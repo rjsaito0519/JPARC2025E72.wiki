@@ -60,7 +60,7 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 
 ## hdphc 反復
 
-通常の 1 run 連鎖は `./iterate_hodo_chain.py`（[[Calibration-Automation]]）が使う。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
+通常の 1 run 連鎖は `./calib.py` → `calibration/scripts/iterate_hodo_chain.py`（[[Calibration-Automation]]）。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
 
 各回:
 
