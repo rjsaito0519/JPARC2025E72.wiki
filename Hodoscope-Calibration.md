@@ -86,3 +86,12 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 | fit の結果（`update_param.py` が読む） | `results/root/runXXXXX/`（例: `run02580_T0_Offset_Pi.root`） |
 
 `run_hodo` の hdprm / t0 / hdphc 成功後、detector 別 PDF を `pdfunite` で 1 冊に連結する（ページ再描画なし。順は `HODO_DETECTORS`）。欠落・破損時は不完全 QA として `EXIT_CHECK`。手動: `./merge_hodo_qa_pdf.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--dry-run]`。
+
+連結に成功したら、設定があれば同じ PDF を Slack の run スレッドへ投稿する（失敗しても較正の exit は変えない）。設定:
+
+```bash
+cp calibration/config/slack_local.example.yml calibration/config/slack_local.yml
+# token / channel_id を書く（gitignore。環境変数は使わない）
+```
+
+再送のみ（較正は回さない）: `./post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--pdf PATH] [--dry-run]`。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。

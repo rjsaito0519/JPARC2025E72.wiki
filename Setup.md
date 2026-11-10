@@ -14,6 +14,7 @@ C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`
 - **TPCPOS beam-through run 表:** `common/lib/tpcpos_runs.py`（`RUNS` / `RunSpec`）
 - **文書:** 使い方はこの wiki。物理ノートは analyzer `docs/`
 - **ローカル symlink（gitignore）:** `group_root`（グループデータ）、`param` → `analyzer/.../submodule/param`（書き込みの正は `PARAM_DIR`）
+- **通知設定（gitignore・環境変数は使わない）:** `calibration/config/slack_local.yml`（Hodo QA PDF の Slack 投稿）、`calibration/config/discord_local.yml`（`iterate_tpc_calib` の job 完了テキスト）。それぞれ `*.example.yml` をコピーして書く
 
 decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 
