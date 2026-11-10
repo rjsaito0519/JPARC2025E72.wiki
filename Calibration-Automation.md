@@ -79,4 +79,5 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 ## 関連
 
+- 詳細手順 PDF: analyzer `docs/manuals/report/calib_operations_manual.pdf`（decode〜Hodo/DC/D5〜dispatch〜最終承認。単体 `run*` は従来どおり）
 - [[DC-Calibration]] · [[D5]] · [[Hodoscope-Calibration]] · [[Decode-and-Runlist]] · [[Setup]]
