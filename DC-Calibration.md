@@ -66,6 +66,8 @@ BcIn と BcOut それぞれについて:
 | fit の PDF | `results/img/runXXXXX/`（例: `run02580_BLC1_TDC_K.pdf`。BcIn が BLC1、BcOut が BLC2） |
 | fit の結果（`update_param.py` が読む） | `results/root/runXXXXX/` |
 
+`run_dcprm` 成功後、触った chamber の既存 QA PDF を Slack の run スレッドへ投稿する（連結はしない。失敗しても較正 exit は変えない）。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `./post_dc_qa_slack.py <run> {t0|drift|resi|reso} [--bcout|--bcin|--all] [--kaon] [--dry-run]`。
+
 ## このあと
 
 BcIn・BcOut の単体較正のあと、D5 転送行列を通して BLC1 の位置を BLC2 に合わせる → [[D5]]。

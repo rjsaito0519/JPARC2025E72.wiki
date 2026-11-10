@@ -14,7 +14,7 @@
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
-Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（`merge_hodo_qa_pdf` / `run_hodo` / `post_hodo_qa_slack`。詳細は [[Hodoscope-Calibration]]）。
+Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（`merge_hodo_qa_pdf` / `run_hodo` / `post_hodo_qa_slack`。詳細は [[Hodoscope-Calibration]]）。DC は連結せず、`run_dcprm` が触った chamber の既存 PDF を投稿する（`post_dc_qa_slack`。[[DC-Calibration]]）。
 
 DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `apply_key` と param 内容 hash で二重適用を防ぐ（write 前 `pending` → write 後 `written`）。fit ROOT の mtime だけでは判定しない。
 
