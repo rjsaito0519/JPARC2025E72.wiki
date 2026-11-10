@@ -2,7 +2,7 @@
 
 日常の**起動**はトップの `./calib.py <run>`（symlink → `calibration/scripts/calib.py`）。**状態操作**は `./ops.py`（別ターミナル / 別 cw から可）または Slack `/calib …`。`iterate_*` / 旧 `calib_session`・`calib_dispatch` / `adopt_*` / `extra_*` / `post_*` はトップに出さず `calibration/scripts/…` を直接使う。
 
-手動の `create_runlist` → `myrun` → `run_*.py` の代わりに、薄いラッパで反復・連鎖できる。実 decode は analyzer の `runmanager/myrun.py`。**既定は bsub**。`--local`（`./calib.py --local` または iterate）で work サーバ。成功判定は **プロセスの exit だけに頼らず**、`common.lib.decode_run` が stat の DONE と出力 ROOT の鮮度を見る（[[Decode-and-Runlist#decode-の成功判定]]）。
+**`./calib.py` = `create_runlist` から始まる正規連鎖**（人が先に runlist/conf を手で揃えてから起動、ではない）。各 step の iterate が段ごとに `create_runlist` → `myrun` decode → fit を回す。実 decode は analyzer の `runmanager/myrun.py`。**既定は bsub**。`--local`（`./calib.py --local` または iterate）で work サーバ。成功判定は **プロセスの exit だけに頼らず**、`common.lib.decode_run` が stat の DONE と出力 ROOT の鮮度を見る（[[Decode-and-Runlist#decode-の成功判定]]）。
 
 ## 起動（推奨）
 
@@ -16,9 +16,11 @@
 ./calib.py 2977 --force              # session YAML 作り直し（running 中は不可）
 ```
 
+- 起動時に「UserParam 起点・create_runlist 込み」と短い announce が出る。
 - session が無ければ flags から作成し、そのまま start。あれば再利用。
 - `status=stopped` なら同じ `./calib.py <run>` で resume。
-- 表に運動量がないときは TTY なら対話で聞く（非対話は `--momentum`）。
+- **Hodo の TDC window が未設定**（UserParam がテンプレのまま／欠）なら連鎖が `EXIT_CHECK` で止まり `held`。`~/tdcwin.sh` または `set_tdc_window.py` で書いたあと `./ops.py decide <run> refit` → `./ops.py resume <run>`（または `./calib.py <run>`）。詳細は [[TDC-Window]] / [[Hodoscope-Calibration]]。
+- 表に運動量がないときは TTY なら対話で聞く（非対話は `--momentum`）。D5 の `create_runlist --d5` も同じ運動量を使う。
 - 判断（hold / decide / approve / resume の主経路）は **Slack**。kekcc で立ち上げたらあとは Slack で完結する想定。
 
 ## 状態（`./ops.py`・別ターミナル可）
@@ -40,13 +42,13 @@
 
 | コマンド | 内容 |
 |---|---|
-| `calibration/scripts/iterate_dc_chamber.py <run> [--bcout\|--bcin] …` | `t0` → decode → `drift` → decode → resi 反復 → reso 反復（1 chamber） |
-| `calibration/scripts/iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し |
+| `calibration/scripts/iterate_dc_chamber.py <run> [--bcout\|--bcin] …` | 段ごと `create_runlist`（`{Pi\|K}_tdc/_drift/_resi`）→ decode → `t0` / `drift` / resi 反復 / reso 反復 |
+| `calibration/scripts/iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し（runlist は既存 or 呼び出し側で用意） |
 | `calibration/scripts/iterate_dc_reso.py <run> [--bcout\|--bcin] [--separate] …` | 同上で `reso`（`--separate` 可） |
-| `calibration/scripts/iterate_d5_align.py <run> [--kaon] [--max-iter N]` | `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
-| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K]` | `hdprm` → decode → `t0` → decode → **hdphc×N** → 採用 → decode（既定 N=3） |
+| `calibration/scripts/iterate_d5_align.py <run> [--kaon] [--max-iter N] [--mom P]` | 先に `create_runlist --d5` と `--bcin …_resi` → `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
+| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K]` | window ゲート → 段ごと `create_runlist`（`{Pi\|K}_hdprm/_t0/_hdphc`）→ decode → fit。hdphc は既定 **N=3** → 採用 |
 
-いずれも `--local` で myrun local。`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次へ進む。
+いずれも `--local` で myrun local。`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次へ進む。window 未設定時は `--assume-window` でゲートを飛ばせる（本番では使わない）。
 
 **hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅と fit QA PDF を `hdphc_rounds/round_XX/` に記録。終了後 `auto` なら幅が最小の round の HDPHC を復元 → 最終 decode → `run_hodo hdphc --qa-only --adopted-round K`。後から変えるときは `calibration/scripts/adopt_hdphc_round.py`。連鎖後にもう 1 回だけ足すときは `calibration/scripts/extra_hdphc_iter.py`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
 

@@ -10,7 +10,13 @@ run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force]
 
 各段で decode し直してから fit する（前の段の結果を入れた param で decode した ROOT を使う）。
 
+**日常は `./calib.py <run> [--hodo]`**。これは人が先に `create_runlist` する前提ではなく、**連鎖の中で** `create_runlist` → decode → fit → 次段の `create_runlist` … を回す（[[Calibration-Automation]]）。手手順だけ見るときは:
+
 ```bash
+# 0. TDC window（未設定なら ./calib.py がここで止まる → [[TDC-Window]]）
+./create_runlist.py --hodo 2580 0          # テンプレ USER で窓を見る用
+# → myrun decode → ~/tdcwin.sh などで UserParam を書く
+
 # 1. HDPRM
 ./create_runlist.py --hodo 2580 Pi_hdprm    # → myrun で decode
 ./run_hodo.py 2580 hdprm
@@ -60,7 +66,7 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 
 ## hdphc 反復
 
-通常の 1 run 連鎖は `./calib.py` → `calibration/scripts/iterate_hodo_chain.py`（[[Calibration-Automation]]）。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
+通常の 1 run 連鎖は `./calib.py` → `calibration/scripts/iterate_hodo_chain.py`（[[Calibration-Automation]]）。**段のたびに `create_runlist`**（`Pi_hdprm` / `Pi_t0` / `Pi_hdphc`、K なら `K_*`）。UserParam の TDC window がテンプレのままなら `EXIT_CHECK` で止まり、設定後に `./ops.py decide <run> refit` → resume。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
 
 各回:
 

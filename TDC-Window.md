@@ -2,6 +2,15 @@
 
 Hodoscope・Cherenkov の TDC window を USER param に書く。較正の最初に、テンプレート param で decode した Hodo の ROOT を見て決める。
 
+`./calib.py`（`iterate_hodo_chain`）は **window 未設定ならここで止まる**（UserParam 欠、または主要 `*_TDC` が create_runlist の USER テンプレと同じ）。止まっているあいだは dispatch が `held`。書いたら:
+
+```bash
+./ops.py decide <run> refit
+./ops.py resume <run>    # または ./calib.py <run>
+```
+
+未設定時の bootstrap は連鎖内で `create_runlist --hodo RUN 0` → decode までやる（人が先に runlist を手で作る必要はない）。
+
 決め方は 2 通りある。どちらも書く先と書く行は同じ。
 
 | ツール | 使う場所 | 向いているとき |

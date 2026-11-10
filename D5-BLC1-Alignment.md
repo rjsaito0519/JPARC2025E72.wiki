@@ -12,7 +12,7 @@ run_d5.py <run...> {ref,pos} [--kaon] [--factor 1000] [--tol 0.01] [--debug] [--
 ./create_runlist.py --d5 2580 K --mom 0.735   # conf・runlist・行列（CentralMomentum = 公称値）
 ```
 
-`create_runlist.py` の `--dry-run` は効かない（runlist とリンクを書き換える）。
+日常は `./calib.py` → `iterate_d5_align` が **ループ前に** `create_runlist --d5` と `create_runlist --bcin {Pi|K}_resi` を呼ぶ（運動量は session / 表 / `--mom`）。手で先に揃える必要はない。`create_runlist.py` の `--dry-run` は効かない（runlist とリンクを書き換える）。
 
 ## 1 周
 
