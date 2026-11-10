@@ -7,6 +7,7 @@
 ## 起動（推奨）
 
 ```bash
+./calib.py 2977 --init               # Hodo.root 準備のみ（無ければ hodo 0 decode）
 ./calib.py 2977                      # pion + both（hodo→BcOut→BcIn→D5）
 ./calib.py 2977 --kaon
 ./calib.py 2977 --hodo               # hodo のみ
@@ -16,10 +17,11 @@
 ./calib.py 2977 --force              # session YAML 作り直し（running 中は不可）
 ```
 
+- **初めての run:** 先に `./calib.py <run> --init`。`DATA_DIR/runXXXXX_Hodo.root` が無ければ `create_runlist --hodo RUN 0` → decode。あれば「ある」と表示して終了（session は作らない）。その場で窓を書いてから通常の `./calib.py <run>`。
 - 起動時に「UserParam 起点・create_runlist 込み」と短い announce が出る。
 - session が無ければ flags から作成し、そのまま start。あれば再利用。
 - `status=stopped` なら同じ `./calib.py <run>` で resume。
-- **Hodo の TDC window が未設定**（UserParam がテンプレのまま／欠）なら連鎖が `EXIT_CHECK` で止まり `held`。`~/tdcwin.sh` または `set_tdc_window.py` で書いたあと `./ops.py decide <run> refit` → `./ops.py resume <run>`（または `./calib.py <run>`）。詳細は [[TDC-Window]] / [[Hodoscope-Calibration]]。
+- **Hodo の TDC window が未設定**（UserParam がテンプレのまま／欠）なら連鎖が `EXIT_CHECK` で止まり `held`。ROOT が無いときは案内で `--init` を促す。書いたあと `./ops.py decide <run> refit` → `./ops.py resume <run>`（または `./calib.py <run>`）。詳細は [[TDC-Window]] / [[Hodoscope-Calibration]]。
 - 表に運動量がないときは TTY なら対話で聞く（非対話は `--momentum`）。D5 の `create_runlist --d5` も同じ運動量を使う。
 - 判断（hold / decide / approve / resume の主経路）は **Slack**。kekcc で立ち上げたらあとは Slack で完結する想定。
 

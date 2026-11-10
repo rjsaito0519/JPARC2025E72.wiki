@@ -2,14 +2,24 @@
 
 Hodoscope・Cherenkov の TDC window を USER param に書く。較正の最初に、テンプレート param で decode した Hodo の ROOT を見て決める。
 
-`./calib.py`（`iterate_hodo_chain`）は **window 未設定ならここで止まる**（UserParam 欠、または主要 `*_TDC` が create_runlist の USER テンプレと同じ）。止まっているあいだは dispatch が `held`。書いたら:
+## 推奨の順
+
+```bash
+./calib.py <run> --init [--local]   # Hodo.root が無ければ hodo 0 を create+decode
+~/tdcwin.sh <run>                   # または set_tdc_window.py
+./calib.py <run>                    # 本較正（create_runlist 連鎖）
+```
+
+`--init` は session を作らず、`DATA_DIR/runXXXXX_Hodo.root` の有無だけ見る。あれば「ある」と出して終了。
+
+`./calib.py` 本走（`iterate_hodo_chain`）は **window 未設定ならここで止まる**（UserParam 欠、または主要 `*_TDC` が create_runlist の USER テンプレと同じ）。止まっているあいだは dispatch が `held`。ROOT が無いときは `./calib.py <run> --init` を案内する。書いたら:
 
 ```bash
 ./ops.py decide <run> refit
 ./ops.py resume <run>    # または ./calib.py <run>
 ```
 
-未設定時の bootstrap は連鎖内で `create_runlist --hodo RUN 0` → decode までやる（人が先に runlist を手で作る必要はない）。
+連鎖内の suffix `0` bootstrap も残っているが、正規の準備経路は `--init`。
 
 決め方は 2 通りある。どちらも書く先と書く行は同じ。
 
@@ -21,6 +31,8 @@ Hodoscope・Cherenkov の TDC window を USER param に書く。較正の最初�
 ## 先に decode する
 
 ```bash
+./calib.py 2580 --init              # 推奨（ROOT が無ければ同じことをやる）
+# 手でやるとき:
 ./create_runlist.py --hodo 2580 0
 # myrun で decode → SCRATCH_DIR/run02580/run02580_Hodo_0.root（DATA_DIR/run02580_Hodo.root がこれを指す）
 ```
