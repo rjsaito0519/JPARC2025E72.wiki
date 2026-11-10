@@ -110,7 +110,23 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。`/calib phc-accept <run>`（またはボタン）で全部採用、または `/calib phc-range <run> <det> <first> <last>`。確定後は `phc_conf.py` 更新 → `decide refit` + 背景 `resume`。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
-**Slack Bot（クラスタ1本）:** step_gate / 最終承認のボタン反応には Socket Mode の `calib_slack_bot` が必要（PDF 通知投稿だけなら `enabled:true` + bot token で可）。`slack_local.yml` に **`bot_enabled: true`**, **`app_token` (xapp-…)**, **`allowed_user_ids`** が無いと ensure は skip し、ボタンは無反応のまま。cw01–08 全体で **1 プロセスだけ**。`./calib.py` / `calib_dispatch` start・resume（および step_gate 待ち）時に `ensure_slack_bot` が共有 heartbeat（`results/calib/slack_bot/heartbeat.json`）を見て、生きていれば起動せず、stale ならそのホストで tmux セッション `e72_calib_slack_bot` を立てる。`--auto` / dry-run では ensure しない。手動フォールバック: `python3 calibration/scripts/calib_slack_bot.py`。CLI は `./ops.py decide <run> continue|refit`（waiter 無しなら続けて `resume`）。session YAML は `./calib.py` が作る。
+**Slack Bot（クラスタ1本）:** step_gate / 最終承認のボタン反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
+
+**既存アプリへ Socket Mode を足す（新しい bot は不要）:**
+
+1. [api.slack.com/apps](https://api.slack.com/apps) で、いま PDF を投稿しているアプリを開く  
+2. **Socket Mode** → Enable  
+3. **Basic Information → App-Level Tokens** → Generate Token（scope: `connections:write`）→ `xapp-…` を控える  
+4. **Interactivity & Shortcuts** → On（Socket Mode なら Request URL は空でよいことが多い）  
+5. **OAuth & Permissions** → 既存の `chat:write` / files 系に加え、slash を使うなら `commands`  
+6. 未登録なら **Slash Commands** に `/calib`（Socket Mode 時は Request URL 空で可）  
+7. `calibration/config/slack_local.yml`（gitignored）に追記:
+   - `bot_enabled: true`
+   - `app_token: xapp-…`
+   - `allowed_user_ids: [あなたの U…]`（Slack プロフィール等で確認）
+   - `allowed_channel_ids` が空なら投稿先 `channel_id` のみ許可  
+8. 依存: `pip install --user slack-bolt`（未導入なら ensure が落ちる）  
+9. 較正開始時に ensure が bot を上げる。確認: `tmux has-session -t e72_calib_slack_bot` と `results/calib/slack_bot/heartbeat.json`。手動: `python3 calibration/scripts/calib_slack_bot.py`
 
 **続行:** exit 0 のみ既定で次へ。`EXIT_SKIP` (4) は `allow_skip: true` のときだけ続行。
 
