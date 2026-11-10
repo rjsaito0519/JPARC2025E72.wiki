@@ -48,7 +48,7 @@ Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --
 | BLC2 基準の D5（使い捨て） | `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/runXXXXX/runXXXXX_D5_<S>_bc1reso.root` |
 | DCGEO のバックアップ | `/group/had/sks/Users/sryuta/backup/param_history/<日付>/DCGeomParam_runXXXXX_<S>.<時刻>` |
 
-`run_d5 pos` では、計測成功後に `d5_pos_review` PDF を、収束して確認 PDF が書けたときに `d5_plane_resi_qa` を、Slack の run スレッドへ投稿する（連結なし。失敗しても較正 exit は変えない）。`SETTLED` や確認 PDF 作成失敗はスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_d5_qa_slack.py <run> {pos_review|plane_resi_qa} [--kaon] [--dry-run]`。`ref` は投稿しない。
+`run_d5 pos` では、計測／確認 PDF 生成前に hash を記録し、**今回書き換わった** `d5_pos_review` / `d5_plane_resi_qa` だけを Slack の run スレッドへ投稿する（連結なし。未更新なら投稿しない。失敗しても較正 exit は変えない）。`SETTLED` や確認 PDF 作成失敗はスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_d5_qa_slack.py <run> {pos_review|plane_resi_qa} (--pdf PATH | --manifest PATH) [--kaon] [--dry-run]`。`ref` は投稿しない。
 
 UserParam に `D5WireResiExclusive 0` を入れると D5 の decode が約 3 倍速くなる（D5 の結果は同じ）。ただし確認の PDF の exclusive・pull が出なくなるので、位置合わせの周回では入れない。
 

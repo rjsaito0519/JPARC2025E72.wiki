@@ -87,7 +87,7 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 
 `run_hodo` の hdprm / t0 / hdphc 成功後、detector 別 PDF を `pdfunite` で 1 冊に連結する（ページ再描画なし。順は `HODO_DETECTORS`）。欠落・破損時は不完全 QA として `EXIT_CHECK`（Slack にも短文）。手動: `calibration/scripts/merge_hodo_qa_pdf.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--dry-run]`。
 
-連結に成功したら、設定があれば同じ PDF を Slack の run スレッドへ投稿する（失敗しても較正の exit は変えない）。設定:
+自動経路は fit 開始時に期待 PDF の hash を記録し、**今回書き換わった source だけ**を連結・投稿する（古い同名 PDF が残っていても不足扱いで `EXIT_CHECK`）。版は `OUTPUT_DIR/calib/runXXXXX/qa_manifests/<exec_id>.json`。連結に成功したら、設定があれば同じ PDF を Slack の run スレッドへ投稿する（失敗しても較正の exit は変えない）。設定:
 
 ```bash
 cp calibration/config/slack_local.example.yml calibration/config/slack_local.yml
@@ -95,4 +95,4 @@ chmod 600 calibration/config/slack_local.yml
 # token / channel_id を書く（gitignore。環境変数は使わない。読込時も 0600 に直す）
 ```
 
-再送のみ（較正は回さない）: `calibration/scripts/post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--pdf PATH] [--dry-run]`。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。`channel_id` を変えたら新しい親投稿を作り、旧 thread は同ファイルの `history` へ退避する（failure dedup も引き継がない）。
+再送のみ（較正は回さない）: `calibration/scripts/post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} (--pdf PATH | --manifest PATH) [--kaon] [--ftof] [--dry-run]`（どちらか必須。最新の暗黙採用はしない）。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。`channel_id` を変えたら新しい親投稿を作り、旧 thread は同ファイルの `history` へ退避する（failure dedup も引き継がない）。
