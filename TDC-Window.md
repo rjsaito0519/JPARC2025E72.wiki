@@ -59,7 +59,7 @@ ssh でトンネルを張り、KEKCC 側で `tdcwin_remote.sh` → `tdc_window_w
 |---|---|
 | 上の欄に run 番号 / 一覧から選ぶ / ◀ ▶ | run を切り替える。候補は `DATA_DIR/runXXXXX_Hodo.root` がある run。一度読んだ run は待たずに出る |
 | 検出器のボタン / ← → | 検出器を切り替える（上流から BHT, (T0), BH2, BAC, HTOF, KVC, T1, CVC, SAC3, SFV） |
-| クリック ×2 | window の両端 |
+| クリック ×2 | window の両端（カウント 0 の谷でも反応する） |
 | BHT はクリック ×3 | 3 回目が π/K の境目。π（下側）が緑、K（上側）が紫で塗られる。境目を決めないときはチェックを外す |
 | 書く（`w`） | UserParam に書く |
 | やり直し（`r`） | 選び直す |
@@ -68,6 +68,7 @@ ssh でトンネルを張り、KEKCC 側で `tdcwin_remote.sh` → `tdc_window_w
 - 灰色が今の window、赤が新しく選んだもの。
 - 見ている decode が `_0` でないときは赤字で出る。
 - 書いた検出器のボタンには赤枠が付く。
+- run を開いたとき `UserParam_runXXXXX` が無ければ `param/USER/example/UserParam_e72_example` からコピーして作り、そのレンジを灰色で出す（`set_tdc_window.py` と同じ）。
 - 書く前に、run ごとにその回で 1 回、元の UserParam を `/group/had/sks/Users/sryuta/backup/userparam_tdcwin_<日時>/` にコピーする。
 
 ### 通信量
@@ -96,7 +97,7 @@ ssh でトンネルを張り、KEKCC 側で `tdcwin_remote.sh` → `tdc_window_w
 ## 共通
 
 - 対応する検出器: BHT, T0, T1, BH2, CVC, HTOF, SAC3, SFV（U と D を重ねて表示）、BAC（和）、KVC（SUM の和）。
-- 書き込み先は `param/USER/e72/UserParam_runXXXXX`（粒子 suffix なし。π と K で共通）。なければテンプレートからコピーして作る。どちらのツールも、ファイルにすでにある行だけを書き換える。
+- 書き込み先は `param/USER/e72/UserParam_runXXXXX`（粒子 suffix なし。π と K で共通）。なければ `param/USER/example/UserParam_e72_example` からコピーして作る（無ければ `param/USER/UserParam_e72_example`）。ブラウザ版は run 表示時、`set_tdc_window.py` は起動時。どちらのツールも、ファイルにすでにある行だけを書き換える。
 - BHT の `_Pi` / `_K` はビーム粒子の窓（以降の段の `Pi` / `K`）を決めるので、π と K の山の間に境目を置く。
 
 ## このあと
