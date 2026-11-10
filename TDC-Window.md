@@ -60,8 +60,8 @@ ssh でトンネルを張り、KEKCC 側で `tdcwin_remote.sh` → `tdc_window_w
 ## `set_tdc_window.py`（X の窓）
 
 ```bash
-./set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BHT
-./set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BH2
+./calibration/scripts/set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BHT
+./calibration/scripts/set_tdc_window.py /group/had/sks/Users/sryuta/JPARC2025E72/run02580_Hodo.root BH2
 ...
 ```
 

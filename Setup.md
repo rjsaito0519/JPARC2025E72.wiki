@@ -5,7 +5,7 @@ cp common/lib/paths_example.py common/lib/paths.py
 ./build.sh                             # → bin/
 ```
 
-共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。較正フロントはトップの既存 symlink（`run_hodo.py` 等）か `calibration/scripts/…` を直接使う。
+共通コードは `common/`（C++: `include/`・`src/`、Python: `common.lib`）。トップに `lib` は置かない。import は `from common.lib import config, runner, …`。トップの symlink は人が回す入口だけ（`run_*.py` / `create_runlist.py` / `dst_create_runlist.py` / `iterate_*.py`）。`post_*`・`merge_*`・`calib_*`・`set_tdc_window` などはトップに置かず `calibration/scripts/…` を直接使う（`run_*` からも呼ぶ）。
 
 C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`build.sh` / CMake で `bin/` に入れる。
 
@@ -14,7 +14,7 @@ C++ は **ACLiC しない**（`AutoDict_*` などをリポに残さない）。`
 - **TPCPOS beam-through run 表:** `common/lib/tpcpos_runs.py`（`RUNS` / `RunSpec`）
 - **文書:** 使い方はこの wiki。物理ノートは analyzer `docs/`
 - **ローカル symlink（gitignore）:** `group_root`（グループデータ）、`param` → `analyzer/.../submodule/param`（書き込みの正は `PARAM_DIR`）
-- **通知設定（gitignore・環境変数は使わない）:** `calibration/config/slack_local.yml`（Hodo QA PDF の Slack 投稿）、`calibration/config/discord_local.yml`（`iterate_tpc_calib` の job 完了テキスト）。それぞれ `*.example.yml` をコピーし `chmod 600`（読込時も 0600 に直す）
+- **通知設定（gitignore・環境変数は使わない）:** `calibration/config/slack_local.yml`（QA PDF 投稿と明らかな失敗の短文）、`calibration/config/discord_local.yml`（`iterate_tpc_calib` の job 完了テキスト）。それぞれ `*.example.yml` をコピーし `chmod 600`（読込時も 0600 に直す）。品質判断は人が Slack の PDF を見て行う
 
 decode は analyzer の `runmanager/myrun.py <runlist> [--local]`。iterate からの成功判定は [[Decode-and-Runlist#decode-の成功判定]]。
 

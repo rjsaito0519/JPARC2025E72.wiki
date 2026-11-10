@@ -14,7 +14,7 @@
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
-Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（`merge_hodo_qa_pdf` / `run_hodo` / `post_hodo_qa_slack`。詳細は [[Hodoscope-Calibration]]）。DC は連結せず、`run_dcprm` が触った chamber の既存 PDF を投稿する（`post_dc_qa_slack`。[[DC-Calibration]]）。D5 も連結せず、`run_d5 pos` の `d5_pos_review` / 収束時の `d5_plane_resi_qa` を投稿する（`post_d5_qa_slack`。[[D5-BLC1-Alignment]]）。
+Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（`run_hodo` 内。手動は `calibration/scripts/merge_hodo_qa_pdf.py` / `post_hodo_qa_slack.py`。詳細は [[Hodoscope-Calibration]]）。DC / D5 も連結せず既存 PDF を投稿（`run_dcprm` / `run_d5`。再送は `calibration/scripts/post_dc_qa_slack.py` / `post_d5_qa_slack.py`）。明らかな失敗（merge 失敗・`EXIT_CHECK`・D5 `SETTLED` 等）はスレッドへ短文のみ。品質は人が PDF を見て判断。
 
 DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `apply_key` と param 内容 hash で二重適用を防ぐ（write 前 `pending` → write 後 `written`）。fit ROOT の mtime だけでは判定しない。
 
@@ -23,12 +23,12 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ## 較正 session（run / 較正粒子 / 運動量）
 
 ```bash
-./calib_session.py init 3774 --calib-particle pion --target both
-./calib_session.py show 3774
+./calibration/scripts/calib_session.py init 3774 --calib-particle pion --target both
+./calibration/scripts/calib_session.py show 3774
 # 表に運動量がないときだけ:
-./calib_session.py init 9999 --calib-particle pion --target hodo \
+./calibration/scripts/calib_session.py init 9999 --calib-particle pion --target hodo \
   --momentum 0.9 --beam-particle pion --charge -1 --write-table
-./calib_dispatch.py start results/calib/run03774/calib_session.yml --dry-run
+./calibration/scripts/calib_dispatch.py start results/calib/run03774/calib_session.yml --dry-run
 ```
 
 - `calib_particle` は較正の粒子窓（π/K）。`beam_particle` はビーム種。混同しない。
@@ -38,11 +38,11 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ## 共通 YAML（`calib_dispatch`）
 
 ```bash
-./calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
-./calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
-./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
-./calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
-./calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
+./calibration/scripts/calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
+./calibration/scripts/calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
+./calibration/scripts/calib_dispatch.py status calibration/config/calib_dispatch_example.yml
+./calibration/scripts/calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
+./calibration/scripts/calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
 ```
 
 `steps` に `hodo` / `dc_chamber` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止または `stop` 要求で `stopped`、全完走で `finished`。
