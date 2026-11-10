@@ -49,7 +49,7 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 `dc_chamber` は 1 chamber の全段階（t0→drift→resi→reso）。`bcin` / `skip_t0` / `skip_drift` / `skip_resi` / `skip_reso` / `separate` を YAML bool で指定可。resi だけのとき従来どおり `dc_resi` も使える。
 
-**stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`start` は常に先頭から（既存 state を上書き）。
+**stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
