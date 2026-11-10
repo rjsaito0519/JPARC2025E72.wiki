@@ -84,7 +84,11 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 ./extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に +1 回（journal append）
 ```
 
-`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。Web 比較 UI は別 issue（#23）。
+`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。
+
+## 対話 fit Web（#23）
+
+`calibration/hodo_fit_web/`（port **8767**、`hodo_fit_local.sh`）。time-window Web とは別。run 限定の条件は `OUTPUT_DIR/calib/runXXXXX/fit_overrides.json`（MIP 左端など）と `calib_locks`（較正値固定）。C++ は環境変数 `E72_FIT_OVERRIDE`（flat テキスト）を `ana_helper::hdprm_mip_left_override` が読む。`run_hodo` の HDPRM も同ファイルを渡す。画面で再 fit（既存 `*_HDPRM`）→ adopt（`update_param`）。較正値ロック中の key は `update_hdprm` がスキップ。channel 要確認は `/flag` → `channel_flags`。mode 切替（hdprm / t0 / hdphc / htofprm）あり。hdprm の MIP 左端対話は BH2/CVC/T1/SAC3 向け；t0/hdphc は表示・ロック・flag 中心（PHC の Web 再 fit 範囲は今後拡張）。
 
 ## PHC を使うセグメント
 
