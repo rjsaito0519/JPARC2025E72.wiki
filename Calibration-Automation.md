@@ -10,11 +10,13 @@
 | `./iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し |
 | `./iterate_dc_reso.py <run> [--bcout\|--bcin] [--separate] …` | 同上で `reso`（`--separate` 可） |
 | `./iterate_d5_align.py <run> [--kaon] [--max-iter N]` | `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
-| `./iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc]` | `hdprm` → decode → `t0` → decode → `hdphc` → decode（**1パス**、収束ループではない） |
+| `./iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K]` | `hdprm` → decode → `t0` → decode → **hdphc×N** → 採用 → decode（既定 N=3） |
 
 `iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次の decode / 較正へ進む。CHECK(3) / SKIP(4) / FAIL(1) / NOT_CONVERGED(2) ではその場で停止する。
 
-Hodo の hdprm / t0 / hdphc では、detector 別 PDF を段階ごとに 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（`run_hodo` 内。手動は `calibration/scripts/merge_hodo_qa_pdf.py` / `post_hodo_qa_slack.py`。詳細は [[Hodoscope-Calibration]]）。DC / D5 も連結せず既存 PDF を投稿（`run_dcprm` / `run_d5`。再送は `calibration/scripts/post_dc_qa_slack.py` / `post_d5_qa_slack.py`）。明らかな失敗（merge 失敗・`EXIT_CHECK`・D5 `SETTLED` 等）はスレッドへ短文のみ。品質は人が PDF を見て判断。
+**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅を journal に記録（`OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/`）。回ごとの QA PDF は出さない。終了後 `auto` なら幅が最小の round の HDPHC を復元して最終 decode＋QA 1 回。`--adopt K` で手動指定。後から変えるときは `./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
+
+Hodo の hdprm / t0、および **採用後の最終 hdphc** では、detector 別 PDF を 1 冊へ連結し、`slack_local.yml` があれば Slack スレッドへ投稿する（手動は `calibration/scripts/merge_hodo_qa_pdf.py` / `post_hodo_qa_slack.py`。詳細は [[Hodoscope-Calibration]]）。DC / D5 も連結せず既存 PDF を投稿（`run_dcprm` / `run_d5`。再送は `calibration/scripts/post_dc_qa_slack.py` / `post_d5_qa_slack.py`）。明らかな失敗（merge 失敗・`EXIT_CHECK`・D5 `SETTLED` 等）はスレッドへ短文のみ。品質は人が PDF を見て判断。
 
 DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `apply_key` と param 内容 hash で二重適用を防ぐ（write 前 `pending` → write 後 `written`）。fit ROOT の mtime だけでは判定しない。
 
@@ -55,7 +57,7 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
-**YAML 検査:** 未知の top-level / step に無関係な option は実行前に拒否。`kaon` / `force` / step のフラグ（`bcin`, `ftof`, `allow_skip` 等）は YAML の bool のみ（`"false"` 文字列や `1` は不可）。`run` ≥ 1、`max_iter` は 1–100。
+**YAML 検査:** 未知の top-level / step に無関係な option は実行前に拒否。`kaon` / `force` / step のフラグ（`bcin`, `ftof`, `allow_skip` 等）は YAML の bool のみ（`"false"` 文字列や `1` は不可）。`run` ≥ 1、`max_iter` は 1–100。hodo step は `hdphc_iter`（int）と `adopt`（`auto` または正の int）を渡せる（未指定は 3 / auto）。
 
 **例 YAML の注意:** 例は `hodo` → `dc_chamber`（BcOut）→ `d5_align`。新鮮な run で D5 まで行くときは `dc_chamber: {bcin: true}` も並べるか、BcIn を先に済ませる（analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。resi/reso ループは ROOT 欠落または param が decode より新しいとき **先に 1 回 decode** する（`--force` 常用はしない）。
 

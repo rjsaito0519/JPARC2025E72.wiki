@@ -1,7 +1,7 @@
 # Hodoscope の較正（`run_hodo.py`）
 
 ```
-run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force]
+run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force] [--skip-qa]
 ```
 
 入力は `DATA_DIR/runXXXXX_Hodo.root`（`create_runlist.py --hodo` が張るリンク）。fit の結果を `update_param.py` が param に書く。`--debug` は fit と PDF だけで param を書かない。run を複数書くと 1 つずつ処理する（htof だけはまとめて fit）。共通の動き（バックアップ、終わりのコード）は [Setup](Setup#較正スクリプトに共通の動き)。
@@ -57,6 +57,33 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 - **SAC3・SFV**: FTOF の run（2580〜2592）でだけ使う。TDC を探す範囲は UserParam の `SAC3_TDC`・`SFV_TDC` の窓。SAC3 の ADC は解析で使わない。
 
 書かなかった行は、`update_param.py` が警告を出す。KVC・BAC の fit の結果に `tdc_ok`（BAC は `adc_ok` も）の列が無い（古い fit）ときは止まるので、fit し直す。
+
+## hdphc 反復
+
+通常の 1 run 連鎖は `./iterate_hodo_chain.py`（[[Calibration-Automation]]）が使う。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
+
+各回:
+
+1. `run_hodo.py <run> hdphc --skip-qa`（中間の QA 連結・Slack はしない）
+2. Hodo decode
+3. `DATA_DIR/runXXXXX_Hodo.root` の CBTOF/CTOF（FTOF 時は CFTOF 含む）を Y 投影し、セグメント横断の robust half-width `(q84−q16)/2` の中央値をスコア化
+4. 現行 `HodoPHCParam_runXXXXX_<S>` を `OUTPUT_DIR/calib/runXXXXX/hdphc_rounds/round_XX/` にコピーし、`journal.jsonl` に 1 行追記（ログにも `hdphc round k: width=...`）
+
+終了後:
+
+- `--adopt auto`（既定）: 有限幅が最小の round を採用
+- `--adopt K`: K 番目を採用
+- `--skip-hdphc-adopt`: 最後の write のまま終了（復元しない）
+
+採用後に HDPHC を復元 → 最終 decode → QA 連結 / Slack を **1 回だけ**。モニター表は同 dir の `summary.txt`。回ごとの QA PDF アーカイブはしない。
+
+手動で後から差し替える:
+
+```bash
+./adopt_hdphc_round.py <run> <K> [--kaon] [--decode]
+```
+
+`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Web 比較 UI は別 issue（#23）。
 
 ## PHC を使うセグメント
 
