@@ -86,13 +86,15 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **stop / resume:** `stop` は kill せず `stop_requested`。step 境界で `stopped`。`resume` は `status=stopped` のときだけ（**`held` では不可** → 先に decide）。
 
-**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held`。手動は `./ops.py hold` または Slack。`decide refit|continue` のあと resume。
+**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held`。手動は `./ops.py hold` または Slack。`decide refit|continue` のあと resume。**`EXIT_CHECK` / 手動 hold / FAIL 等での停止は Slack スレッドへ短文通知**（設定が有効なとき。失敗しても held/exit 自体は変えない）。PHC のレンジ提案はその専用メッセージが先に出るので、汎用 held 通知は重ねない。
 
 **step 成功ゲート（既定）:** dispatch step（`hodo` / `dc_chamber` / `d5_align` など）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。  
 - **次へ進む** → `decide continue` + 背景 `resume`（次 step へ）  
 - **手直ししてやり直し** → `decide refit` + 背景 `resume`（同じ step から）  
 - **止める** → `held` のまま（あとで手直しや `/calib decide` / `/calib retry`）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。
+
+**PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。`/calib phc-accept <run>`（またはボタン）で全部採用、または `/calib phc-range <run> <det> <first> <last>`。確定後は `phc_conf.py` 更新 → `decide refit` + 背景 `resume`。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
 **pre-write ゲート / 自動異常 / channel flag / cascade / 最終承認 / Slack Bot / Web:** 従来どおり（`calib_dispatch`・`calib_slack_bot`・`final_approval_web`）。session YAML は `./calib.py` が作る。Bot の `/calib resume` 等はバックグラウンド起動。
 
