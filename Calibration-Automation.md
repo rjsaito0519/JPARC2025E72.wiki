@@ -19,11 +19,15 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ## 共通 YAML（`calib_dispatch`）
 
 ```bash
-./calib_dispatch.py start calibration/config/calib_dispatch_example.yml --dry-run
+./calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
 ./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
+./calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
+./calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
 ```
 
-`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`（観測用。stop/resume は未実装）。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止で `stopped`、全完走で `finished`。
+`steps` に `hodo` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止または `stop` 要求で `stopped`、全完走で `finished`。
+
+**stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`start` は常に先頭から（既存 state を上書き）。
 
 **続行:** exit 0 のみ既定で次へ進む。`EXIT_SKIP` (4) は **その step に `allow_skip: true` があるときだけ** 続行（例: `dc_resi: {allow_skip: true}`）。最終 exit は実行した step の `worst`（SKIP を後段の 0 で消さない）。
 
