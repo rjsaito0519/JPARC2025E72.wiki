@@ -54,7 +54,7 @@ flowchart LR
 | `--dry-run` | 読む DST、書く TPCPRM、run 番号、hadd の出力を表示するだけ |
 | `--poll-sec`、`--recon-timeout-sec` | 再構成の終わりを stat の json で見る間隔と、待つ上限 |
 
-job 完了の Discord テキスト通知は `calibration/config/discord_local.yml`（`*.example.yml` をコピー。`enabled` / `webhook_url`）。以前の `DISCORD_WEBHOOK` 環境変数は使わない。
+job 完了の Discord テキスト通知は `calibration/config/discord_local.yml`（`*.example.yml` をコピーして `chmod 600`。`enabled` / `webhook_url`）。以前の `DISCORD_WEBHOOK` 環境変数は使わない。
 
 今の決まった流し方（`--hit-common --trk-ywin 35 --trk-ywin-max-layer 13 --drift-max-dev 0.01`、最後に `--no-drift` の 1 組）とその理由は [[TPC-Calibration-Procedure]]。
 

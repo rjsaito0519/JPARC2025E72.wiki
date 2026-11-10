@@ -91,7 +91,8 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 
 ```bash
 cp calibration/config/slack_local.example.yml calibration/config/slack_local.yml
-# token / channel_id を書く（gitignore。環境変数は使わない）
+chmod 600 calibration/config/slack_local.yml
+# token / channel_id を書く（gitignore。環境変数は使わない。読込時も 0600 に直す）
 ```
 
 再送のみ（較正は回さない）: `./post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} [--kaon] [--ftof] [--pdf PATH] [--dry-run]`。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。
