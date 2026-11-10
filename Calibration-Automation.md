@@ -44,14 +44,18 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 ./calibration/scripts/calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
 ./calibration/scripts/calib_dispatch.py status calibration/config/calib_dispatch_example.yml
 ./calibration/scripts/calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
+./calibration/scripts/calib_dispatch.py hold   calibration/config/calib_dispatch_example.yml --reason "human flag"
+./calibration/scripts/calib_dispatch.py decide calibration/config/calib_dispatch_example.yml --action refit|continue [--note TEXT]
 ./calibration/scripts/calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
 ```
 
-`steps` に `hodo` / `dc_chamber` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止または `stop` 要求で `stopped`、全完走で `finished`。
+`steps` に `hodo` / `dc_chamber` / `dc_resi` / `d5_align` を並べる。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。各 step の `rc` は `steps` 配列に残る。`status` は step 開始で `running`、連鎖停止または `stop` 要求で `stopped`、`EXIT_CHECK` または手動 `hold` で **`held`**、全完走で `finished`。
 
 `dc_chamber` は 1 chamber の全段階（t0→drift→resi→reso）。`bcin` / `skip_t0` / `skip_drift` / `skip_resi` / `skip_reso` / `separate` を YAML bool で指定可。resi だけのとき従来どおり `dc_resi` も使える。
 
-**stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
+**stop / resume:** `stop` は実行中プロセスを kill せず `stop_requested` を立てる。`start`/`resume` は **step 境界**（成功した step の直後）でそれを見て `stopped` にする。`resume` は `status=stopped` のときだけ可（**`held` では不可**）。停止 step の `rc` が続行可能（0、または `allow_skip` 付きの 4）なら次 index から、そうでなければ同じ index を再実行する。`resume` は state に保存した plan（steps / 粒子 / force / max_iter）が YAML と一致するときだけ可。変えたら `start`。`start` は常に先頭から（既存 state を上書き）。
+
+**hold / decide（#24 第一スライス）:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動で `held`（`hold.source=exit_check`）。手動は `hold --reason …`（`running` なら `hold_requested`、`stopped` なら即 `held`）。`held` のままでは `resume` できない。先に `decide --action refit`（同 index 再実行）または `continue`（CHECK 等でも次 index へ進む）。判断は `hold` オブジェクトと `hold_journal.jsonl` に残る。このスライスは **dispatch 境界の保留のみ**（`update_param` 前ゲート・自動閾値・channel 要確認・#25 最終承認は未実装）。Slack `/calib hold|decide` はまだ出さない（status に hold 要約を付ける）。
 
 **Slack 操作 Bot（任意）:** Socket Mode で `/calib status|stop|resume <run>`。`pip install slack-bolt` のあと `slack_local.yml` に `bot_enabled: true` / `app_token` / `allowed_user_ids`（`allowed_channel_ids` 空なら投稿先 `channel_id` のみ）を書き、Slack アプリに slash `/calib` と Socket Mode を有効化してから `python3 calibration/scripts/calib_slack_bot.py`。session YAML（`calib_session.py init`）が必要。`resume` はバックグラウンド起動（完走を待たない）。`start`・hdphc 追加反復・任意 shell は出さない。
 
