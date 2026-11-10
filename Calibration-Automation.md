@@ -18,10 +18,26 @@ DC resi/reso と D5 pos の収束履歴は、decode 入力 + 補正内容の `ap
 
 いずれも `--dry-run` でコマンド列だけ表示。runlist は既定で `runmanager/runlist/e72/{hodo,bcout,bcin}_runXXXXX.yml`（D5 の scratch は `run_d5 ref` が書く）。
 
+## 較正 session（run / 較正粒子 / 運動量）
+
+```bash
+./calib_session.py init 3774 --calib-particle pion --target both
+./calib_session.py show 3774
+# 表に運動量がないときだけ:
+./calib_session.py init 9999 --calib-particle pion --target hodo \
+  --momentum 0.9 --beam-particle pion --charge -1 --write-table
+./calib_dispatch.py start results/calib/run03774/calib_session.yml --dry-run
+```
+
+- `calib_particle` は較正の粒子窓（π/K）。`beam_particle` はビーム種。混同しない。
+- 運動量は `calibration/config/beam_run_condition.yml`（analyzer `BeamRunCondition.cc` のコピー）と UserParam（`BeamMom` 等）から取得。無いときだけ `--momentum`（近隣 run からの推測はしない）。
+- `--write-table` は **myanalysis の表だけ**単 run 追記。analyzer の `.cc` は触らない。既存 multi-run range と矛盾するときは手で直せと fail。
+
 ## 共通 YAML（`calib_dispatch`）
 
 ```bash
 ./calib_dispatch.py start  calibration/config/calib_dispatch_example.yml --dry-run
+./calib_dispatch.py start  calibration/config/calib_session_example.yml --dry-run
 ./calib_dispatch.py status calibration/config/calib_dispatch_example.yml
 ./calib_dispatch.py stop   calibration/config/calib_dispatch_example.yml
 ./calib_dispatch.py resume calibration/config/calib_dispatch_example.yml
