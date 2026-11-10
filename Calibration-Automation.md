@@ -88,6 +88,8 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held`。手動は `./ops.py hold` または Slack。`decide refit|continue` のあと resume。**`EXIT_CHECK` / 手動 hold / FAIL 等での停止は Slack スレッドへ短文通知**（設定が有効なとき。失敗しても held/exit 自体は変えない）。PHC のレンジ提案はその専用メッセージが先に出るので、汎用 held 通知は重ねない。
 
+**awaiting final QA:** 完走（または continue で最終 index を超えたとき）の Slack／ログは `plan=[…] last=<step> rc=… stage=<副段階>` を付ける。副段階は `progress.jsonl` の `substage`（hodo: `hdprm`/`t0`/`hdphc[i]`、dc_chamber: `t0`/`drift`/`resi[pass=i]`/`reso[pass=i]`、dc_resi: 同、d5_align: `ref[pass=i]`/`pos[pass=i]`/`bcin_resi[pass=i]`）。`last_check_reason` があれば短く添える。
+
 **step 成功ゲート（既定）:** dispatch step（`hodo` / `dc_chamber` / `d5_align` など）が **EXIT_OK** で終わり、まだ次の step があるとき、自動で `held`（`hold.source=step_gate`）になり、Slack スレッドに **次へ進む / 手直ししてやり直し / 止める** ボタンが出る（各 mode の QA PDF は従来どおりその step 内で投稿済み）。  
 - **次へ進む** → `decide continue` + 背景 `resume`（次 step へ）  
 - **手直ししてやり直し** → `decide refit` + 背景 `resume`（同じ step から）  
