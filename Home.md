@@ -11,6 +11,7 @@ flowchart LR
 | 段 | 順番 | ページ |
 |---|---|---|
 | window | ブラウザ版（`~/tdcwin.sh`）か `set_tdc_window.py` | [[TDC-Window]] |
+| 最終承認 | ブラウザ版（`~/finalqa.sh` / port 8766）か `/calib approve` | [[Calibration-Automation]] |
 | Hodo | hdprm → t0 → hdphc | [[Hodoscope-Calibration]] |
 | HTOF | run ごとの TPCPRM → helix → (Hodo → HTOF の DST → htof) × 3 → BH2 の time0_seg → × 2 | [[HTOF-Calibration]] |
 | DC | t0 → drift → resi ⇄ reso | [[DC-Calibration]] |
