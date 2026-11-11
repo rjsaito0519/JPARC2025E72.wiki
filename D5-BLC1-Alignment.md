@@ -29,9 +29,9 @@ cd -
 | mode | すること |
 |---|---|
 | `ref` | BLC1 の Res を ×1000 にした DCGEO のコピーと conf を tmp に作り、runlist 2 本（通常・BLC2 基準）を作って流すコマンドを表示。param/ は触らない |
-| `pos` | `d5_pos_review` で dy と s を測って表を出す。未収束 → BLC1a/b の Ofs に書く（DCGEO をバックアップしてから）。収束 → 書かずに確認の PDF（`d5_plane_resi_qa`）。`--debug` は測るだけ |
+| `pos` | `d5_pos_review` で dy と s を測って表を出す。未収束 → BLC1a/b の Ofs に書く（DCGEO をバックアップしてから）。各周回で補正前のレイヤー別 residual QA（`d5_plane_resi_qa`）も生成・送信。収束 → 書かない。`--debug` は測るだけ |
 
-Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --kaon` → `ref` に戻る。
+Ofs を書いた run は: BcIn を decode → residual fit/update → 未収束なら BcIn decode から反復し、収束後に次の D5 `ref` へ進む。内側の BLC1 反復上限は `iterate_d5_align.py --bcin-max-iter`（既定10）。CHECK / SETTLED / 上限到達では次の D5 周回へ進まない。補正値・許容値・既存の収束判定は変えない。
 
 `pos` は run ごとに、収束・書く・落ち着いた（基準の外のまま、3 回測って良くならないのが 2 回続く。|dy_a|・|dy_b|・|s| をそれぞれの許容で割った最大が前の回の 0.8 倍より小さくならない）に決める。落ち着いた run は書かずに止める（人が `d5_pos_review` の PDF を見る）。終わりのコードは、落ち着いた run があれば 3（ほかの run の Ofs を書いていても）、なければどれかの Ofs を書いたら 2、全部収束（または `--debug`）なら 0、失敗なら 1（[[DC-Calibration]] の resi・reso と同じ）。
 
@@ -48,7 +48,7 @@ Ofs を書いた run は: BcIn を decode → `run_dcprm.py <run> resi --bcin --
 | BLC2 基準の D5（使い捨て） | `/group/had/sks/Users/sryuta/JPARC2025E72/scratch_root/runXXXXX/runXXXXX_D5_<S>_bc1reso.root` |
 | DCGEO のバックアップ | `/group/had/sks/Users/sryuta/backup/param_history/<日付>/DCGeomParam_runXXXXX_<S>.<時刻>` |
 
-`run_d5 pos` では、計測／確認 PDF 生成前に hash を記録し、**今回書き換わった** `d5_pos_review` / `d5_plane_resi_qa` だけを Slack の run スレッドへ投稿する（連結なし。未更新なら投稿しない。失敗しても較正 exit は変えない）。成功分は `qa_manifests/<exec_id>/` へ seal し、DCGEO の fit 入力 / 時点 sha を manifest に残す。`SETTLED` や確認 PDF 作成失敗はスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_d5_qa_slack.py <run> {pos_review|plane_resi_qa} (--pdf PATH | --manifest PATH) [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。`ref` は投稿しない。
+`run_d5 pos` では、計測／確認 PDF 生成前に hash を記録し、**今回書き換わった** `d5_pos_review` / `d5_plane_resi_qa` だけを Slack の run スレッドへ投稿する（連結なし。未更新なら投稿しない。生成・送信失敗は EXIT_CHECK とし、今回の位置補正を適用しない）。成功分は `qa_manifests/<exec_id>/` へ seal し、DCGEO の fit 入力 / 時点 sha を manifest に残す。`SETTLED` や確認 PDF 作成失敗はスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_d5_qa_slack.py <run> {pos_review|plane_resi_qa} (--pdf PATH | --manifest PATH) [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。`ref` は投稿しない。
 
 UserParam に `D5WireResiExclusive 0` を入れると D5 の decode が約 3 倍速くなる（D5 の結果は同じ）。ただし確認の PDF の exclusive・pull が出なくなるので、位置合わせの周回では入れない。
 
@@ -58,3 +58,7 @@ UserParam に `D5WireResiExclusive 0` を入れると D5 の decode が約 3 倍
 - D5 fit の残差・exclusive な残差・pull（面ごと）
 - D5 fit の残差 vs ワイヤーに沿った位置（s_perp）、面が測る座標（s_para）
 - D5Track の QA: δ、運動量、χ²/NDF、fit の x0・y0 と BLC1、D5 出口での「BLC2 − 行列の出力」
+
+各 D5 周回で `pos_review` に加えて `plane_resi_qa` を投稿する。先頭のレイヤー別図は BLC1a/b・BLC2a/b の chamber residual、D5 residual、exclusive pull（横軸 layer、縦軸 residual [mm] / pull、平均の profile を重ねる）。続いて面別分布・位置依存・D5Track QA を確認する。今回の位置補正を適用する前の入力で作成し、投稿に周回番号を表示する。補正後の変化は次の D5 decode の QA と比較する。
+
+QA の必須ヒスト（各 chamber の8レイヤー、D5Fit / D5Excl / D5Pull）が欠落または空の場合も、不完全なPDFを正常扱いせず EXIT_CHECK にする。
