@@ -108,7 +108,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
-**PHC レンジ確認（セッション初回）:** 自動 unused 比が高いとき、または手レンジはあるが未確認のとき、まず hdphc QA PDF（**先頭 CBtof0**）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消し session confirmed → refit。同じ連鎖のあとの hdphc round は **通常の Proceed/Refit/Stop**；初めからやり直し / round1 clear で confirmed を消し、再実行の初回は手レンジがあっても再確認。中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
+**PHC レンジ確認（セッション初回）:** 自動 unused 比が高いとき、または手レンジはあるが未確認のとき、まず hdphc QA PDF（**先頭 CBtof0**）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消し session confirmed → refit。Go 後の round1 再実行（journal clear）は **confirmed を維持**し、同 session ではレンジ再確認しない。**初めから**（restart / `clear_dispatch_state`）だけ confirmed を消し、次の初回 hdphc で再確認。同じ連鎖のあとの hdphc round は **通常の Proceed/Refit/Stop**。中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で **run 並列**実行（`local: true` は同時最大 5、bsub は上限なし。各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
