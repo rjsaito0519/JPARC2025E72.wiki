@@ -66,7 +66,7 @@ TDC はピークのガウス fit（KVC・BAC は下のとおり）。ほかは�
 
 ## hdphc 反復
 
-通常の 1 run 連鎖は `./calib.py` → `calibration/scripts/iterate_hodo_chain.py`（[[Calibration-Automation]]）。**段のたびに `create_runlist`**（`Pi_hdprm` / `Pi_t0` / `Pi_hdphc`、K なら `K_*`）。UserParam の TDC window がテンプレのままなら `EXIT_CHECK` で止まり、設定後に `./ops.py decide <run> refit` → resume。hdprm / t0 は 1 回、hdphc は既定 **3 回**（`--hdphc-iter N`）。
+通常の 1 run 連鎖は `./calib.py` → `calibration/scripts/iterate_hodo_chain.py`（[[Calibration-Automation]]）。**段のたびに `create_runlist`**（`Pi_hdprm` / `Pi_t0` / `Pi_hdphc`、K なら `K_*`）。UserParam の TDC window がテンプレのままなら `EXIT_CHECK` で止まり、設定後に `./ops.py decide <run> refit` → resume。hdprm / t0 は 1 回、hdphc は適応反復（既定は **上限10回・最良幅の更新なし3回で終了**）。`--hdphc-iter N` は上限、iterator の `--hdphc-patience P` は改善なし回数を指定する。
 
 各回:
 
@@ -90,7 +90,9 @@ calibration/scripts/adopt_hdphc_round.py <run> <K> [--kaon] [--decode]
 calibration/scripts/extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に +1 回（journal append）
 ```
 
-`calib_dispatch` の hodo step では YAML で `hdphc_iter: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。
+各回は、幅が悪化してもその回で更新した値を次の入力に使う。途中で最良値へ戻さず、最良幅の更新が止まってから追加の回を試したうえで、最後に全履歴の最良 round を復元する。やり直した round より後の評価は依存関係が変わるので無効化する。
+
+`calib_dispatch` の hodo step では YAML で `hdphc_iter: 10` / `hdphc_patience: 3` / `adopt: auto`（または整数）を渡せる。Slack からは `/calib hdphc-again <run>`。
 
 ## 対話 fit Web（#23）
 
@@ -137,3 +139,7 @@ chmod 600 calibration/config/slack_local.yml
 ```
 
 再送のみ（較正は回さない）: `calibration/scripts/post_hodo_qa_slack.py <run> {hdprm|t0|hdphc} (--pdf PATH | --manifest PATH) [--kaon] [--ftof] [--dry-run]`（どちらか必須。最新の暗黙採用はしない）。`--manifest` は seal 済み PDF を使い、run / mode / particle と on-disk sha が manifest と一致しないと拒否する（同名の `img/` を後から上書きしても旧版を誤投稿しない）。親投稿の `ts` は `OUTPUT_DIR/calib/runXXXXX/slack_thread.json`。`channel_id` を変えたら新しい親投稿を作り、旧 thread は同ファイルの `history` へ退避する（failure dedup も引き継がない）。
+
+### PHC fit status と更新
+
+ROOT の fit status `4000` は追加 IMPROVE のみの失敗で、MIGRAD・MINOS・HESSE は成功しているため、`0` とともに更新対象にする（[ROOT fit status](https://root.cern.ch/doc/master/classTH1.html)）。各側の統計数300以上、有限なパラメータ、非負のχ²/ndfは引き続き要求し、`4`・`4070`等は除外する。更新対象ゼロや幅評価不能は `EXIT_CHECK` で保留する。TOF幅が一時的に悪化したこと自体では更新を止めない。

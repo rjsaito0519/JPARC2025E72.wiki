@@ -54,11 +54,11 @@
 | `calibration/scripts/iterate_dc_resi.py <run> [--bcout\|--bcin] [--kaon] [--max-iter N]` | 初回前に ROOT 欠落/stale なら decode → `run_dcprm resi` →（exit 2）decode → 繰り返し（runlist は既存 or 呼び出し側で用意） |
 | `calibration/scripts/iterate_dc_reso.py <run> [--bcout\|--bcin] [--separate] …` | 同上で `reso`（`--separate` 可） |
 | `calibration/scripts/iterate_d5_align.py <run> [--kaon] [--max-iter N] [--mom P]` | 先に `create_runlist --d5` と `--bcin …_resi` → `ref` → D5×2 decode → `pos` →（exit 2）BcIn decode → `resi --bcin` → … |
-| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K] [--only …]` | window ゲート → 段ごと `create_runlist`（`{Pi\|K}_hdprm/_t0/_hdphc`）→ decode → fit。hdphc は既定 **N=3** → 採用。`--only hdprm\|t0\|hdphc\|hdphc-adopt`（hdphc は `--hdphc-round I`）で単発 |
+| `calibration/scripts/iterate_hodo_chain.py <run> [--kaon] [--ftof] [--skip-t0] [--skip-hdphc] [--hdphc-iter N] [--adopt auto\|K] [--only …]` | window ゲート → 段ごと `create_runlist`（`{Pi\|K}_hdprm/_t0/_hdphc`）→ decode → fit。hdphc は既定 **上限10回・最良幅の更新なしが3回で終了** → 最良 round を採用。`--only hdprm\|t0\|hdphc\|hdphc-adopt`（hdphc は `--hdphc-round I`）で単発 |
 
 いずれも `--local` で myrun local。`iterate_hodo_chain` は `run_hodo` が **exit 0 のときだけ** 次へ進む。window 未設定時は `--assume-window` でゲートを飛ばせる（本番では使わない）。`iterate_dc_chamber` は `--only t0\|drift\|resi\|reso`、`iterate_d5_align` は `--only-pass I` で副段階単発（dispatch の細かい step から呼ばれる）。
 
-**hdphc 反復:** 各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅と fit QA PDF を `hdphc_rounds/round_XX/` に記録。終了後 `auto` なら幅が最小の round の HDPHC を復元 → 最終 decode → `run_hodo hdphc --qa-only --adopted-round K`。後から変えるときは `calibration/scripts/adopt_hdphc_round.py`。連鎖後にもう 1 回だけ足すときは `calibration/scripts/extra_hdphc_iter.py`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
+**hdphc 反復:** 幅が悪化した回も更新した HDPHC を次の回の入力に使い、途中で最良値へ戻さない。最良幅の更新が3回続けて止まるまで反復し、上限は10回（`--hdphc-iter N` は上限、iterator の `--hdphc-patience P` は改善なし回数）。最後にだけ全履歴の最良値を復元する。各回は `run_hodo hdphc --skip-qa` → decode → CBTOF robust 幅と fit QA PDF を `hdphc_rounds/round_XX/` に記録。終了後 `auto` なら幅が最小の round の HDPHC を復元 → 最終 decode → `run_hodo hdphc --qa-only --adopted-round K`。後から変えるときは `calibration/scripts/adopt_hdphc_round.py`。連鎖後にもう 1 回だけ足すときは `calibration/scripts/extra_hdphc_iter.py`。詳細は [[Hodoscope-Calibration#hdphc-反復]]。
 
 Hodo / DC / D5 の QA PDF 投稿・異常検知・channel flag・最終承認の意味は従来どおり（下の dispatch 節・Slack / Web）。
 
@@ -106,7 +106,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **次へ進む** → `decide continue`（waiter ありなら同一プロセスが次へ；無ければ背景 `resume`）  
 - **手直ししてやり直し** → `decide refit`（同上）  
 - **止める** → `decision=stop`（held のまま）  
-最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。 DC の途中経過 PDF には「反復途中・この PDF に承認ボタンなし」と表示する（exit 2 は decode → 同じ resi/reso を継続）。exit 0 は段階の計算完了、exit 3 は要確認と区別して投稿する。
+適応反復の終了後に残る PHC 枠や収束済み D5 の `allow_skip` は実行せず、スキップ枠ごとの承認ボタンは出さない。最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。 DC の途中経過 PDF には「反復途中・この PDF に承認ボタンなし」と表示する（exit 2 は decode → 同じ resi/reso を継続）。exit 0 は段階の計算完了、exit 3 は要確認と区別して投稿する。
 
 **PHC レンジ確認（セッション初回）:** 自動 unused 比が高いとき、または手レンジはあるが未確認のとき、まず hdphc QA PDF（**先頭 CBtof0**: 全イベント・粒子切り分けなし 1 枚）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消し session confirmed → refit。Go 後の round1 再実行（journal clear）は **confirmed を維持**し、同 session ではレンジ再確認しない。**初めから**（restart / `clear_dispatch_state`）だけ confirmed を消し、次の初回 hdphc で再確認。同じ連鎖のあとの hdphc round は **通常の Proceed/Refit/Stop**。中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
@@ -124,7 +124,7 @@ EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`s
 
 Slack の親スレッド作成・PDF/通知の記録は run ごとに排他制御し、JSON は一時ファイルから rename して公開する。BcIn/BcOut が共有する DCDRFT ROOT の更新も排他制御する。更新済みコードは新規 Python プロセスから有効になり、起動済みの dispatcher / Socket Mode bot は通常の再起動が必要。
 
-PHC の PDF 投稿には現在の round 番号と予定回数（例: 第1/3ラウンド）を表示する。fit 成功後も更新後 decode と幅評価が残るため、round の承認ボタンはその評価後に出る。採用後 QA は採用した round 番号を表示し、fit の要確認・未適用停止も区別する。
+PHC の PDF 投稿には現在の round 番号と上限（例: 第1ラウンド・最大10回）を表示する。fit 成功後も更新後 decode と幅評価が残るため、round の承認ボタンはその評価後に出る。採用後 QA は採用した round 番号を表示し、fit の要確認・未適用停止も区別する。
 
 **hdphc QA PDF:** Slack には常に unsuffixed `CBtof0`（全イベント 1 ページ、ROOT `CBtof0_QA` → `runXXXXX_hodo_btof0.pdf`）を先頭に付けた `BHT/BH2/T1` PHC マージ PDF（`runXXXXX_hodo_hdphc_*.pdf`）を送る。中間 `--skip-qa` でも btof0 単体は送らない。
 
@@ -149,3 +149,5 @@ PHC の PDF 投稿には現在の round 番号と予定回数（例: 第1/3ラ�
 **続行:** exit 0 のみ既定で次へ。`EXIT_SKIP` (4) は `allow_skip: true` のときだけ続行。
 
 **例 YAML:** `hodo` → `dc_chamber`（BcOut）→ `dc_chamber: {bcin: true}` → `d5_align`。新鮮な run で D5 まで行くときは BcIn も含める（analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
+
+PHC の ROOT fit status は `0` と `4000`（主最小化・誤差評価は成功、追加 IMPROVE のみ失敗）を更新対象にする。統計数・有限値の条件と、`4`・`4070` など他の失敗の除外は維持する。有効な更新や幅評価が得られないときは `EXIT_CHECK` で保留し、正常な反復完了としてスキップしない。
