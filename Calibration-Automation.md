@@ -124,6 +124,8 @@ EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`s
 
 Slack の親スレッド作成・PDF/通知の記録は run ごとに排他制御し、JSON は一時ファイルから rename して公開する。BcIn/BcOut が共有する DCDRFT ROOT の更新も排他制御する。更新済みコードは新規 Python プロセスから有効になり、起動済みの dispatcher / Socket Mode bot は通常の再起動が必要。
 
+PHC の PDF 投稿には現在の round 番号と予定回数（例: 第1/3ラウンド）を表示する。fit 成功後も更新後 decode と幅評価が残るため、round の承認ボタンはその評価後に出る。採用後 QA は採用した round 番号を表示し、fit の要確認・未適用停止も区別する。
+
 **hdphc QA PDF:** Slack には常に unsuffixed `CBtof0`（全イベント 1 ページ、ROOT `CBtof0_QA` → `runXXXXX_hodo_btof0.pdf`）を先頭に付けた `BHT/BH2/T1` PHC マージ PDF（`runXXXXX_hodo_hdphc_*.pdf`）を送る。中間 `--skip-qa` でも btof0 単体は送らない。
 
 **Slack Bot（クラスタ1本）:** step_gate / EXIT_CHECK / 最終承認 / PHC モーダルの反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
