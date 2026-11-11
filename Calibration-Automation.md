@@ -118,6 +118,8 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さず、`stale_input` の `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
 
+EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
+
 **QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
 
 Slack の親スレッド作成・PDF/通知の記録は run ごとに排他制御し、JSON は一時ファイルから rename して公開する。BcIn/BcOut が共有する DCDRFT ROOT の更新も排他制御する。更新済みコードは新規 Python プロセスから有効になり、起動済みの dispatcher / Socket Mode bot は通常の再起動が必要。
