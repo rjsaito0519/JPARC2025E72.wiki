@@ -147,3 +147,5 @@ ROOT の fit status `4000` は追加 IMPROVE のみの失敗で、MIGRAD・MINOS
 PHC の `write_blocked` は更新未適用の停止であり、次の反復や adopt へ省略できない。channel の要確認を解決して Refit する。次ラウンドを直接実行する場合も前ラウンドの更新・幅評価記録を確認し、不足時は `phc_round_missing` で止まる。
 
 レンジの Go 承認では、その proposal の detector に対応する自動 `phc_range_proposal:` フラグだけを解消して再実行する。人が付けた要確認や別の異常フラグは残す。再開失敗時は proposal・確認状態・該当フラグを戻す。
+
+「初めから」では、破棄するレンジ proposal に由来する自動 `phc_range_proposal:` フラグも無効化する（新しいレンジの承認とは異なる）。人の要確認や別の異常フラグは維持し、次のセッションではレンジを改めて確認する。古い proposal のフラグだけが残って更新を阻止する状態を避ける。
