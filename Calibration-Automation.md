@@ -108,7 +108,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
-**PHC レンジ提案:** 自動 unused 比が高いとき Slack に min–max 提案。**Accept 提案レンジ** で全部採用、または **Custom range** ボタン → モーダルで `det` / `first` / `last` を入力（slash フォールバック: `/calib phc-range <run> <det> <first> <last>`）。確定後は `phc_conf.py` 更新 → `decide refit`（waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
+**PHC レンジ確認:** 自動 unused 比が高いとき、まず hdphc QA PDF を Slack に送り（`--skip-qa` の round でも強制）、続けて **セット全検出器**（beam: BHT/BH2/T1、ftof: BHT/BH2/CVC）の範囲を聞く。各行に current（`phc_conf`）と suggest（取れるとき）。**Accept 提案レンジ** は suggest がある det だけ書き、残りは **Custom range** モーダル（slash: `/calib phc-range <run> <det> <first> <last>`）。揃ったら `decide refit`（waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で 1 run ずつ直列実行（各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
