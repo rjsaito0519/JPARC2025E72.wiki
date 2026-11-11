@@ -116,11 +116,11 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **並列運転時の保留・再開:** Slack の Proceed / Refit / Stop は `hold_id` で対象レーンを固定する。PHC の Go も Hodo の `exit_check` を対象にし、待機中の worker があればそのプロセスが再実行する。worker が終了済みなら、そのレーンだけを resume する。成功後のゲートで Refit を選んだ場合も、同じ step をやり直す。`hold_journal.jsonl` に hold ID・lane・Slack 操作者、`progress.jsonl` に lane を記録する。異常理由は各 `lanes/<id>/last_check_reason.txt` に保存する（直叩きは従来の run 直下）。
 
-**入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さず、`stale_input` の `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
+**入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さない。細分化 step は `stale_input` のとき同じ段階を decode から最大 2 回自動再試行する。それでも古い場合や粗い step の場合は `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。この保留は fit 未実行なので Proceed を表示せず、CLI / Slack の `continue` も拒否する。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
 
-EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
+EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。fit 未実行や QA 未送信の段階は省略できない。その他の EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
 
-**QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
+**QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。`continue` は今回の `qa_exec_id` に対する全 PDF の送信成功記録と sealed PDF のハッシュを確認してから許可する。保留を解除する再送には `--manifest` を使う（別の実行や `--pdf` だけの送信記録では解除しない）。manifest が無い生成失敗は Refit が必要。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
 
 Slack の親スレッド作成・PDF/通知の記録は run ごとに排他制御し、JSON は一時ファイルから rename して公開する。BcIn/BcOut が共有する DCDRFT ROOT の更新も排他制御する。更新済みコードは新規 Python プロセスから有効になり、起動済みの dispatcher / Socket Mode bot は通常の再起動が必要。
 
