@@ -110,7 +110,9 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **PHC レンジ確認:** 自動 unused 比が高いとき、まず hdphc QA PDF を Slack に送り（`--skip-qa` の round でも強制）、続けて対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 は1 segのため除外）の範囲を聞く。緑=確定 range、橙=hint、赤=unset。**Custom range** で `phc_conf` を書くと **同じ投稿が chat.update**（slash: `/calib phc-range`）。全 det そろったら **Go（refit）**（`/calib phc-go`；waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
-**caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で 1 run ずつ直列実行（各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
+**caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で **run 並列**実行（`local: true` は同時最大 5、bsub は上限なし。各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
+
+**1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin` を分けても可。各レーン内の副段階 step_gate は従来どおり。
 
 **Slack Bot（クラスタ1本）:** step_gate / EXIT_CHECK / 最終承認 / PHC モーダルの反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
 
