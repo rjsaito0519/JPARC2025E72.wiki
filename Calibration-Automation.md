@@ -114,6 +114,14 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin --bcout` を分けて可（**同じレーンが running 中は拒否**；**held は bc 走行中でも resume 可**；**未開始レーンだけ attach** — session に他レーンがあっても CLI で指定した free レーンのみ開始；`stopped` は continue/resume）。`--d5` だけ後から付けたときは bc 完走（`done` / `awaiting_final_approval`）を待つ。Slack Stop で lane が `held` のまま終了した場合は完走扱いせず D5 は開始しない。単一レーン完走の最終承認は `lanes/<id>/` の state でも可。各レーン内の副段階 step_gate は従来どおり。
 
+**並列運転時の保留・再開:** Slack の Proceed / Refit / Stop は `hold_id` で対象レーンを固定する。PHC の Go も Hodo の `exit_check` を対象にし、待機中の worker があればそのプロセスが再実行する。worker が終了済みなら、そのレーンだけを resume する。成功後のゲートで Refit を選んだ場合も、同じ step をやり直す。`hold_journal.jsonl` に hold ID・lane・Slack 操作者、`progress.jsonl` に lane を記録する。異常理由は各 `lanes/<id>/last_check_reason.txt` に保存する（直叩きは従来の run 直下）。
+
+**入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さず、`stale_input` の `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
+
+**QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
+
+Slack の親スレッド作成・PDF/通知の記録は run ごとに排他制御し、JSON は一時ファイルから rename して公開する。BcIn/BcOut が共有する DCDRFT ROOT の更新も排他制御する。更新済みコードは新規 Python プロセスから有効になり、起動済みの dispatcher / Socket Mode bot は通常の再起動が必要。
+
 **hdphc QA PDF:** Slack には常に unsuffixed `CBtof0`（全イベント 1 ページ、ROOT `CBtof0_QA` → `runXXXXX_hodo_btof0.pdf`）を先頭に付けた `BHT/BH2/T1` PHC マージ PDF（`runXXXXX_hodo_hdphc_*.pdf`）を送る。中間 `--skip-qa` でも btof0 単体は送らない。
 
 **Slack Bot（クラスタ1本）:** step_gate / EXIT_CHECK / 最終承認 / PHC モーダルの反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
