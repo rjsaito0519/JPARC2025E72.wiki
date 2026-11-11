@@ -98,7 +98,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **stop / resume:** `stop` は kill せず `stop_requested`。step 境界で `stopped`。`resume` は `status=stopped` のときだけ（**`held` では不可** → 先に decide）。
 
-**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held` し、**step_gate と同様にプロセス内で Slack/CLI を待つ**（`gate_waiter`；`sys.exit` しない）。汎用 EXIT_CHECK は Proceed / Refit / Stop ボタン。PHC レンジ提案があるときは専用 Accept / Custom を優先（汎用ボタンは重ねない）。手動 hold は `./ops.py hold` または Slack。`decide refit|continue` は waiter ありなら同一プロセスが続き、無ければ従来どおり resume。FAIL 等のハード停止は従来どおり `stopped` + exit。
+**hold / decide:** step 境界の保留。子が `EXIT_CHECK` (3) なら自動 `held` し、**step_gate と同様にプロセス内で Slack/CLI を待つ**（`gate_waiter`；`sys.exit` しない）。汎用 EXIT_CHECK は Proceed / Refit / Stop ボタン。PHC レンジ提案があるときは専用 Custom / Go を優先（汎用ボタンは重ねない）。手動 hold は `./ops.py hold` または Slack。`decide refit|continue` は waiter ありなら同一プロセスが続き、無ければ従来どおり resume。FAIL 等のハード停止は従来どおり `stopped` + exit。
 
 **awaiting final QA:** 完走（または continue で最終 index を超えたとき）の Slack／ログは `plan=[…] last=<step> rc=… stage=<副段階>` を付ける。副段階は `progress.jsonl` の `substage`（hodo: `hdprm`/`t0`/`hdphc[i]`、dc_chamber: `t0`/`drift`/`resi[pass=i]`/`reso[pass=i]`、dc_resi: 同、d5_align: `ref[pass=i]`/`pos[pass=i]`/`bcin_resi[pass=i]`）。`last_check_reason` があれば短く添える。
 
@@ -108,7 +108,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
-**PHC レンジ確認:** 自動 unused 比が高いとき、まず hdphc QA PDF を Slack に送り（`--skip-qa` の round でも強制）、続けて **セット全検出器**（beam: BHT/BH2/T1、ftof: BHT/BH2/CVC）の範囲を聞く。各行に current（`phc_conf`）と suggest（取れるとき）。**Accept 提案レンジ** は suggest がある det だけ書き、残りは **Custom range** モーダル（slash: `/calib phc-range <run> <det> <first> <last>`）。揃ったら `decide refit`（waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
+**PHC レンジ確認:** 自動 unused 比が高いとき、まず hdphc QA PDF を Slack に送り（`--skip-qa` の round でも強制）、続けて **セット全検出器**（beam: BHT/BH2/T1、ftof: BHT/BH2/CVC）の範囲を聞く。緑=確定 range、橙=hint、赤=unset。**Custom range** で `phc_conf` を書くと **同じ投稿が chat.update**（slash: `/calib phc-range`）。全 det そろったら **Go（refit）**（`/calib phc-go`；waiter 中なら resume しない）。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で 1 run ずつ直列実行（各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
