@@ -102,7 +102,8 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 
 - `calibration/scripts/phc_conf.py` にその run・検出器（`"02585_Pi_bht": [16, 50]` の形）があれば、その範囲を使う（手で決める）。**手レンジがある検出器は、範囲外セグメントを異常カウントしない**（意図的除外）。
 - 無ければ自動: どちらかの側で fit に使ったイベント（時間の窓と dE の fit 範囲の中）が 300 未満、または fit できなかったセグメントを使わない。χ²/ndf は使わない（統計が多いほど大きくなり、よいセグメントほど外れるため）。
-- 自動で未使用比が約 25% 以上のときは連鎖を壊さず、**まず QA PDF を Slack に送り**、続けてレンジ確認対象（beam: BHT/BH2、ftof: BHT/BH2/CVC；**T1 は1 segのため対象外**）を聞く（`phc_range_proposal.json`）。各 det は確定 range（緑）/ hint（橙）/ unset（赤）。**Custom range**（または `/calib phc-range <run> <det> <first> <last>`）で `phc_conf.py` を書くと **同じ Slack 投稿が更新**される。そろったら **Go（refit）**（`/calib phc-go <run>`）。
+- 自動で未使用比が約 25% 以上のときは連鎖を壊さず、**まず QA PDF を Slack に送り**（先頭に **CBtof0 / btof0**）、続けてレンジ確認対象（beam: BHT/BH2、ftof: BHT/BH2/CVC；**T1 は1 segのため対象外**）を聞く（`phc_range_proposal.json`）。各 det は確定 range（緑）/ hint（橙）/ unset（赤）。**Custom range**（または `/calib phc-range <run> <det> <first> <last>`）で `phc_conf.py` を書くと **同じ Slack 投稿が更新**される。そろったら **Go（refit）**（`/calib phc-go <run>`）→ proposal を消す（**レンジ ask は初回のみ**）。
+- **2 round 目以降**は通常の Proceed / Refit / Stop（step_gate）。中間 `--skip-qa` でも **BTOF0 PDF だけは毎回 Slack に出す**。フル PHC ブックの先頭も常に BTOF0。
 - HTOF は自動の判定をせず、手の範囲が無ければ全セグメントを使う（HTOF_Calib に別の確認がある）。
 
 自動の判定は、`*_PHC` が書き出す `n_fit`（イベント数）・`chi2_ndf`・`fit_status` を使う。これらの列が無い古い fit 結果では、自動の判定ができずに止まるので、fit し直す（`run_hodo.py <run> hdphc` は fit から通すので問題ない）。
