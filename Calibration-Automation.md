@@ -106,7 +106,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **次へ進む** → `decide continue`（waiter ありなら同一プロセスが次へ；無ければ背景 `resume`）  
 - **手直ししてやり直し** → `decide refit`（同上）  
 - **止める** → `decision=stop`（held のまま）  
-最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
+最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。 DC の途中経過 PDF には「反復途中・この PDF に承認ボタンなし」と表示する（exit 2 は decode → 同じ resi/reso を継続）。exit 0 は段階の計算完了、exit 3 は要確認と区別して投稿する。
 
 **PHC レンジ確認（セッション初回）:** 自動 unused 比が高いとき、または手レンジはあるが未確認のとき、まず hdphc QA PDF（**先頭 CBtof0**: 全イベント・粒子切り分けなし 1 枚）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消し session confirmed → refit。Go 後の round1 再実行（journal clear）は **confirmed を維持**し、同 session ではレンジ再確認しない。**初めから**（restart / `clear_dispatch_state`）だけ confirmed を消し、次の初回 hdphc で再確認。同じ連鎖のあとの hdphc round は **通常の Proceed/Refit/Stop**。中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
