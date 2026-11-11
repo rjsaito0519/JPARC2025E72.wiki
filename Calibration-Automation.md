@@ -108,11 +108,13 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 - **止める** → `decision=stop`（held のまま）  
 最終 step 成功後はゲートせず、既存の **awaiting_final_approval**（Approve / Revoke）へ。cooperative `stop` / `hold` が先にあればそちらを優先。resi/reso の内部 pass ごとには聞かず、段階完了後にゲートする（hdphc だけ round ごと）。
 
-**PHC レンジ確認（初回のみ）:** 自動 unused 比が高いとき、まず hdphc QA PDF（**先頭 CBtof0**）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消して refit。以降の hdphc round は **通常の Proceed/Refit/Stop**；中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
+**PHC レンジ確認（セッション初回）:** 自動 unused 比が高いとき、または手レンジはあるが未確認のとき、まず hdphc QA PDF（**先頭 CBtof0**）を Slack に送り、対象 det（beam: BHT/BH2、ftof: BHT/BH2/CVC；T1 除外）の範囲を聞く。**Custom → Go**（`/calib phc-go`）で proposal を消し session confirmed → refit。同じ連鎖のあとの hdphc round は **通常の Proceed/Refit/Stop**；初めからやり直し / round1 clear で confirmed を消し、再実行の初回は手レンジがあっても再確認。中間 `--skip-qa` でも BTOF0 だけ毎回投稿。詳細は [[Hodoscope-Calibration#PHC-を使うセグメント]]。
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で **run 並列**実行（`local: true` は同時最大 5、bsub は上限なし。各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
-**1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin` を分けても可。各レーン内の副段階 step_gate は従来どおり。
+**1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin --bcout` を分けて attach 可（重複レーンは拒否；`--d5` だけ後から付けたときは bc done を待つ）。各レーン内の副段階 step_gate は従来どおり。
+
+**hdphc QA PDF:** Slack には常に `CBtof0`（ROOT `CBtof0_QA`）を先頭に付けた `BHT/BH2/T1` PHC マージ PDF（`runXXXXX_hodo_hdphc_*.pdf`）を送る。中間 `--skip-qa` でも btof0 単体は送らない。
 
 **Slack Bot（クラスタ1本）:** step_gate / EXIT_CHECK / 最終承認 / PHC モーダルの反応には Socket Mode の `calib_slack_bot` が必要。PDF 通知投稿だけなら `enabled:true` + bot token (`xoxb-…`) で可だが、**非 `--auto` の較正開始・step_gate では bot 必須**（`ensure_slack_bot(required=True)` が失敗すると開始拒否）。cw01–08 全体で **1 プロセスだけ**。共有 heartbeat は `results/calib/slack_bot/heartbeat.json`。生きていれば起動せず、stale ならそのホストで tmux `e72_calib_slack_bot`。`--auto` / dry-run では ensure しない。CLI フォールバック: `./ops.py decide <run> continue|refit`（waiter 無しなら `resume`）。
 
