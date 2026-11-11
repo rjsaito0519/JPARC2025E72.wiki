@@ -112,7 +112,7 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で **run 並列**実行（`local: true` は同時最大 5、bsub は上限なし。各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
-**1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin --bcout` を分けて可（**同じレーンが running 中は拒否**；**held は bc 走行中でも resume 可**；未開始レーンは attach）。`--d5` だけ後から付けたときは bc done を待つ。各レーン内の副段階 step_gate は従来どおり。
+**1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin --bcout` を分けて可（**同じレーンが running 中は拒否**；**held は bc 走行中でも resume 可**；**未開始レーンだけ attach** — session に他レーンがあっても CLI で指定した free レーンのみ開始；`stopped` は continue/resume）。`--d5` だけ後から付けたときは bc 完走（`done` / `awaiting_final_approval`）を待つ。Slack Stop で lane が `held` のまま終了した場合は完走扱いせず D5 は開始しない。単一レーン完走の最終承認は `lanes/<id>/` の state でも可。各レーン内の副段階 step_gate は従来どおり。
 
 **hdphc QA PDF:** Slack には常に `CBtof0`（ROOT `CBtof0_QA`）を先頭に付けた `BHT/BH2/T1` PHC マージ PDF（`runXXXXX_hodo_hdphc_*.pdf`）を送る。中間 `--skip-qa` でも btof0 単体は送らない。
 
