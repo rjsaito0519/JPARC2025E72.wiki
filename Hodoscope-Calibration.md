@@ -102,9 +102,9 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 
 - `calibration/scripts/phc_conf.py` にその run・検出器（`"02585_Pi_bht": [16, 50]` の形）があれば、その範囲を使う（手で決める）。**手レンジがある検出器は、範囲外セグメントを異常カウントしない**（意図的除外）。
 - 無ければ自動: どちらかの側で fit に使ったイベント（時間の窓と dE の fit 範囲の中）が 300 未満、または fit できなかったセグメントを使わない。χ²/ndf は使わない（統計が多いほど大きくなり、よいセグメントほど外れるため）。
-- 自動で未使用比が約 25% 以上のときは連鎖を壊さず、**まず QA PDF を Slack に送り**（先頭に **CBtof0 / btof0**）、続けてレンジ確認対象（beam: BHT/BH2、ftof: BHT/BH2/CVC；**T1 は1 segのため対象外**）を聞く（`phc_range_proposal.json`）。各 det は確定 range（緑）/ hint（橙）/ unset（赤）。**Custom range**（または `/calib phc-range <run> <det> <first> <last>`）で `phc_conf.py` を書くと **同じ Slack 投稿が更新**される。そろったら **Go（refit）**（`/calib phc-go <run>`）→ proposal を消し、`phc_range_confirmed.json` で**このセッション確認済み**にする（同じ連鎖のあとの iter はレンジ UI なし）。
+- 自動で未使用比が約 25% 以上のときは連鎖を壊さず、**まず QA PDF を Slack に送り**（先頭に **CBtof0 / btof0**: 全イベント・suffix なしの 1 枚）、続けてレンジ確認対象（beam: BHT/BH2、ftof: BHT/BH2/CVC；**T1 は1 segのため対象外**）を聞く（`phc_range_proposal.json`）。各 det は確定 range（緑）/ hint（橙）/ unset（赤）。**Custom range**（または `/calib phc-range <run> <det> <first> <last>`）で `phc_conf.py` を書くと **同じ Slack 投稿が更新**される。そろったら **Go（refit）**（`/calib phc-go <run>`）→ proposal を消し、`phc_range_confirmed.json` で**このセッション確認済み**にする（同じ連鎖のあとの iter はレンジ UI なし）。
 - **初めからやり直し**（`./calib.py` の restart / `clear_dispatch_state`）や **hdphc round1 の journal clear**（`clear_rounds`）では confirmed を消す。`phc_conf` の手レンジは残るが、次の初回 `collect_phc` は**念のためもう一度 Custom/Go で確認**する（resume はそのまま confirmed を引き継ぐ）。
-- **2 round 目以降**（セッション確認済み）は通常の Proceed / Refit / Stop（step_gate）。中間 `--skip-qa` でも **フル PHC ブック**（先頭は ROOT `CBtof0_QA` の CBtof0、続けて BHT/BH2/T1）を毎回 Slack に出す。btof0 単体 PDF は送らない。
+- **2 round 目以降**（セッション確認済み）は通常の Proceed / Refit / Stop（step_gate）。中間 `--skip-qa` でも **フル PHC ブック**（先頭は ROOT `CBtof0_QA` の全イベント CBtof0 1 枚、続けて BHT/BH2/T1）を毎回 Slack に出す。btof0 単体 PDF は送らない。
 - HTOF は自動の判定をせず、手の範囲が無ければ全セグメントを使う（HTOF_Calib に別の確認がある）。
 
 自動の判定は、`*_PHC` が書き出す `n_fit`（イベント数）・`chi2_ndf`・`fit_status` を使う。これらの列が無い古い fit 結果では、自動の判定ができずに止まるので、fit し直す（`run_hodo.py <run> hdphc` は fit から通すので問題ない）。
