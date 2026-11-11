@@ -143,3 +143,7 @@ chmod 600 calibration/config/slack_local.yml
 ### PHC fit status と更新
 
 ROOT の fit status `4000` は追加 IMPROVE のみの失敗で、MIGRAD・MINOS・HESSE は成功しているため、`0` とともに更新対象にする（[ROOT fit status](https://root.cern.ch/doc/master/classTH1.html)）。各側の統計数300以上、有限なパラメータ、非負のχ²/ndfは引き続き要求し、`4`・`4070`等は除外する。更新対象ゼロや幅評価不能は `EXIT_CHECK` で保留する。TOF幅が一時的に悪化したこと自体では更新を止めない。
+
+PHC の `write_blocked` は更新未適用の停止であり、次の反復や adopt へ省略できない。channel の要確認を解決して Refit する。次ラウンドを直接実行する場合も前ラウンドの更新・幅評価記録を確認し、不足時は `phc_round_missing` で止まる。
+
+レンジの Go 承認では、その proposal の detector に対応する自動 `phc_range_proposal:` フラグだけを解消して再実行する。人が付けた要確認や別の異常フラグは残す。再開失敗時は proposal・確認状態・該当フラグを戻す。
