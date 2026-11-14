@@ -114,6 +114,14 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 `beam_table_2489_2535.yml` は16runを含む。2516 / 2518 / 2520 / 2522 / 2524 / 2527 / 2535の条件は、解析本体の `src/BeamRunCondition.cc` と照合して校正側の条件表へ補完した（2026-11-14）。この7runの電荷は本体と同じ **+1**。既存UserParam・校正定数は書き換えず、条件表から新しいセッションを作れるようにする。HodoのTDC window確認や通常のSlack承認は別途必要。
 
+手元で起動するlocal / auto用には `calibration/caliblist/beam_table_2489_2535_auto_local.yml` を用意してある。対象は元と同じ16run、`local: true`・`auto: true`・`force: false`・PHC上限3回。通常の段階ゲートは省略するが、エラー・CHECKと最終QA承認は人が扱う。autoでもYAMLのPHC回数をHodo連鎖へ渡す。
+
+```bash
+# 起動するcwノードで先にSSH鍵を登録する（必要ならパスフレーズを入力）
+~/local/bin/rmssh-start
+./calib.py --list calibration/caliblist/beam_table_2489_2535_auto_local.yml
+```
+
 バッチの `max_iter` / `hdphc_iter` / `momentum` / `beam_particle` / `charge` / `write_table` は各runへ引き継ぐ。`hdphc_iter` を省略すると通常起動と同じ上限10回（明記した値はそのまま使用）。`--local`・`--dry`・`--force` は全runへの上書きとして使える。
 
 ```bash
