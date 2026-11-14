@@ -200,3 +200,8 @@ Writeは既存の `hodo_hdprm` 確認待ちに結び付ける。それ以外の�
 - 採用した初期条件: `results/calib/runXXXXX/fit_overrides.json` のBH2/hdprm/ch/`mip_fit`/PiまたはK。
 - C++への受け渡し: 同dirの `fit_override_mip.txt`、環境変数 `E72_MIP_FIT_OVERRIDE`。既存の `fit_override_mip_left.txt` と互換。
 - 書換前の条件バックアップ・プレビュー作業ファイル: group scratchの `tmp/mip_web/runXXXXX/{Pi,K}/`。
+
+
+### autoで承認を省略する場合
+
+`calib.py` の `auto: true` セッションではPHCレンジも自動で処理する。既存の手レンジを優先し、無ければ有効fitから候補範囲を選ぶ。Custom/Goや最終承認を待たず、選択はrunの `auto_decisions.jsonl` に自動判定として残す。HDPRMのスキップ割合が高い場合も、有効なfitだけを書き込み、使えないchの値は維持して警告する。非有限値や有効fitなしは採用しない。通常の非autoセッションの確認フローは従来どおり。
