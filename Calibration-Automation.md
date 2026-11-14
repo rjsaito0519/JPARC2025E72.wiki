@@ -112,6 +112,17 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **caliblist バッチ:** `calibration/caliblist/*.yml` に `DEFAULT` + `RUN` を書き、`./calib.py --list calibration/caliblist/<name>.yml` で **run 並列**実行（`local: true` は同時最大 5、bsub は上限なし。各 run は通常どおり Slack gate / PHC モーダル待ち）。段階は `hodo` / `bcout` / `bcin` / `d5` フラグ（複数可；`d5: true` は `bcin`+`bcout` を強制）。`calib_particle` は `pion|pi` / `kaon|k`。例: `calibration/caliblist/example.yml`。単一 run の session は従来どおり `results/calib/runXXXXX/calib_session.yml`。
 
+バッチの `max_iter` / `hdphc_iter` / `momentum` / `beam_particle` / `charge` / `write_table` は各runへ引き継ぐ。`hdphc_iter` を省略すると通常起動と同じ上限10回（明記した値はそのまま使用）。`--local`・`--dry`・`--force` は全runへの上書きとして使える。
+
+```bash
+./calib.py --list calibration/caliblist/<name>.yml --local --dry
+./calib.py --list calibration/caliblist/<name>.yml --local
+```
+
+`force: false`（既定）では、完了済みrunを勝手に初めから回し直さない。確認待ちはそのまま保持し、YAMLを再投入しただけで承認しない（操作はSlack/ops）。停止済みrunは通常の再開経路を使い、再開時のセッションは維持する。実行中の同一レーンは拒否する。明示した `force: true` / CLI `--force` だけが初めからの再実行を選ぶが、稼働中workerがあれば拒否する。並列の子プロセスは端末入力を共有せず、runごとの質問が競合しない。
+
+`--dry` は計算ジョブを起動しないが、通常の `calib.py --dry` と同様にrunごとのsession YAMLは作成する。`write_table: true` でもdry-runではビーム条件表を書き換えない。既存runの設定を変えて初めからやり直すときは、再開と区別して `force` を明示する。粒子・段階・`auto`・運動量はYAMLに書き、`--list` と同時にCLIで指定するとエラーにする。`auto: false` なら既存のSlack確認待ちを維持する。
+
 **1 run 内レーン並列:** `hodo` / `bcout` / `bcin` は並列レーン。`d5` は bcin+bcout 完了後に開始（hodo 走行中でも可）。`./calib.py 2977 --hodo --bcin` でも、別ターミナルで `--hodo` と `--bcin --bcout` を分けて可（**同じレーンが running 中は拒否**；**held は bc 走行中でも resume 可**；**未開始レーンだけ attach** — session に他レーンがあっても CLI で指定した free レーンのみ開始；`stopped` は continue/resume）。`--d5` だけ後から付けたときは bc 完走（`done` / `awaiting_final_approval`）を待つ。Slack Stop で lane が `held` のまま終了した場合は完走扱いせず D5 は開始しない。単一レーン完走の最終承認は `lanes/<id>/` の state でも可。各レーン内の副段階 step_gate は従来どおり。
 
 **並列運転時の保留・再開:** Slack の Proceed / Refit / Stop は `hold_id` で対象レーンを固定する。PHC の Go も Hodo の `exit_check` を対象にし、待機中の worker があればそのプロセスが再実行する。worker が終了済みなら、そのレーンだけを resume する。成功後のゲートで Refit を選んだ場合も、同じ step をやり直す。`hold_journal.jsonl` に hold ID・lane・Slack 操作者、`progress.jsonl` に lane を記録する。異常理由は各 `lanes/<id>/last_check_reason.txt` に保存する（直叩きは従来の run 直下）。
