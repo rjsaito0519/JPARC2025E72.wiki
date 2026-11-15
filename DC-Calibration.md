@@ -66,8 +66,17 @@ BcIn と BcOut それぞれについて:
 | fit の PDF | `results/img/runXXXXX/`（例: `run02580_BLC1_TDC_K.pdf`。BcIn が BLC1、BcOut が BLC2） |
 | fit の結果（`update_param.py` が読む） | `results/root/runXXXXX/` |
 
-`run_dcprm` 成功後、fit 開始時 hash から**書き換わった** chamber QA PDF だけを Slack の run スレッドへ投稿する（連結はしない。未更新なら投稿しない。失敗しても較正 exit は変えない）。成功分は `qa_manifests/<exec_id>/` へ seal し、fit 入力 / 更新後の parameter sha を manifest に残す。`EXIT_CHECK` のときはスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_dc_qa_slack.py <run> {t0|drift|resi|reso} (--pdf PATH | --manifest PATH) [--bcout|--bcin|--all] [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。
+`run_dcprm` 成功後、fit 開始時 hash から**書き換わった** chamber QA PDF だけを Slack の run スレッドへ投稿する（連結はしない。未更新なら投稿しない。送信失敗時はCHECKで停止する）。成功分は `qa_manifests/<exec_id>/` へ seal し、fit 入力 / 更新後の parameter sha を manifest に残す。`EXIT_CHECK` のときはスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_dc_qa_slack.py <run> {t0|drift|resi|reso} (--pdf PATH | --manifest PATH) [--bcout|--bcin|--all] [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。
 
 ## このあと
 
 BcIn・BcOut の単体較正のあと、D5 転送行列を通して BLC1 の位置を BLC2 に合わせる → [[D5]]。
+
+
+## 初回DCGEOと反復入力の一致
+
+BcIn/BcOutの `create_runlist` は、run別DCGEOが無ければexampleから一度だけ作成して、そのrun別ファイルをconfに指定する。以後のresidual（Ofsへの加算）・resolution（Resの更新）とdecodeが同じDCGEOを使う。並列laneによる初期作成はパラメータの共有ロック下で行い、既存ファイルを上書きしない。明示的な `--ref` は従来どおり参照runを使用する。
+
+古いconfがDCGEOのexampleを参照したまま反復した場合、run別ファイルへ補正を書いてもdecodeに反映されず、同じ補正が繰り返される。原因を直して再試行する際は、現在のパラメータ・状態・履歴を退避し、runlist/confを再生成する。改善停止の履歴は退避してから数え直す。CHECKを単にcontinueして次へ進めない。
+
+residual採用時は入力ROOTの各面のヒスト範囲も確認する。非有限値、0以下の幅、ヒスト範囲外の中心、ヒスト全幅より大きい幅はCHECKとし、Ofsへ書かない。入力ヒストが確認できない場合も止める。Fit中心が範囲外へ飛んだ結果が有限値であるだけで採用されることを防ぐ。収束の10 µm基準は変更しない。
