@@ -37,7 +37,7 @@ K の窓で較正するときは suffix を `K_...` にして、`run_hodo.py` �
 | `hdphc` | `<検出器>_PHC` | パルス高補正（PHC） | `param/HDPHC/e72/HodoPHCParam_runXXXXX_<S>` |
 | `htof` | `HTOF_Calib` | HTOF（[[HTOF-Calibration]]） | HDPRM・HDPHC |
 
-BAC・KVCのHDPRM PDFには、入力ROOTに保存されているNPE分布も末尾に載せる。BACはoffline sumとseg4のonline sum、KVCは全8セグメントのoffline/online sumとa〜d。全イベント、指定粒子Pi/K、その粒子のTDC窓内（`_AwT`）を、元のbin・件数のまま重ねる。NPEが無い旧ROOTは欠落を表示し、既存のADC/TDC QAは残す。同じPDFに含めるため、統合QA・Slackにも通常の経路で載る。
+BAC・KVCのHDPRM PDFには、入力ROOTに保存されているNPE分布も末尾に載せる。BACはoffline sumとseg4のonline sum、KVCは全8セグメントのoffline/online sumとa〜d。粒子選択なし（No PID cut）、そのTDC窓内、指定粒子Pi/K、その粒子のTDC窓内を、元のbin・件数のまま重ねる。`AwT` はBACのsum（seg4）またはKVC各セグメントのsumの生TDCが `BAC_TDC` / `KVC_TDC` の窓内にある条件。`Hit_Npe` 自体にも既存のヒット選択があるため、No PID cutは無条件の全イベントという意味ではない。NPEが無い旧ROOTは欠落を表示し、既存のADC/TDC QAは残す。同じPDFに含めるため、統合QA・Slackにも通常の経路で載る。
 
 NPEはそのROOTをdecodeした時のパラメータで計算済みの値であり、今回のHDPRM更新を反映したNPEの再計算は行わない。更新後の分布を確認したい場合だけ、decodeし直してHDPRMを再実行する。自動で2回回す処理は追加しない。
 
