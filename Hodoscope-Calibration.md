@@ -222,3 +222,14 @@ Writeは既存の `hodo_hdprm` 確認待ちに結び付ける。それ以外の�
 - [ ] 同じセグメントのonline / offline sumとa〜dを比較し、特定PMTに偏るか、共通する成分かを確認する。
 - [ ] 粒子選択なし / Pi・K、AwTあり・なし、T1ヒットありの既存ヒストグラムを比較する。例: `KVC_Hit_Npe_seg0S_offline`、`_AwT`、`_Pi`、`_AwT_Pi`、`_T1_Pi`、`_T1_AwT_Pi`。
 - [ ] 必要に応じてrun間・時間による変化も調べ、定常性を確認する。現段階では「定常BG」は仮説であり、信号・BG・校正由来の区別は未確定。原因を確認するまでは、この成分を除くカットや校正変更を追加しない。
+
+
+## BH2 T0 offsetをWebで手直しする
+
+PC側はADC MIPと同じ `~/mip.sh RUN`（Kは `--kaon`）で起動する。画面上部の「校正段階」を **BH2 T0 offset** に切り替えるか、`http://localhost:8767/?run=RUN&mode=t0` を開く。Slackの `hodo_t0` 確認カードからもこの画面へ進める。
+
+通常のT0校正が保存した時間差ヒストグラムとGaussian Fitを表示し、Webを開いただけでは再Fitしない。15セグメントを12個ずつ2ページに分ける。p0（規格化）、p1（offset / ns）、p2（幅 / ns）とFit範囲を調整し、Fitに成功したchを仮保存する。範囲は固定、または指定範囲内で中心±2σに自動調整する。負のoffset・範囲にも対応する。
+
+差分確認 → WriteでT0用の初期条件だけを保存し、既存の `hodo_t0` 確認待ちに対してdecodeから再実行する。HDPRMやPHCを自動で進めず、新しいT0 QAと確認待ちへ戻る。Writeは粒子・run・確認待ちのidが一致する場合のみ有効。完了済みrunは閲覧・調整・仮保存まで。元のFit結果が無い旧出力はT0校正の再実行を案内する。
+
+T0の仮保存は `results/calib/runXXXXX/t0_web_<S>.json`。確定条件は既存 `fit_overrides.json` の `fit/BH2/t0/bh2-SEG-t0/gaussian_fit/<S>` に保存し、`fit_override_t0.txt` と `E72_T0_FIT_OVERRIDE` でC++へ渡す。ADC MIPの条件・仮保存とは分離する。校正定数への反映は従来の `T0_Offset` → `update_param t0` が担当し、Webから直接offset値を書き換えない。PHCの範囲選択は従来どおり。
