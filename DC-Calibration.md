@@ -66,7 +66,7 @@ BcIn と BcOut それぞれについて:
 | fit の PDF | `results/img/runXXXXX/`（例: `run02580_BLC1_TDC_K.pdf`。BcIn が BLC1、BcOut が BLC2） |
 | fit の結果（`update_param.py` が読む） | `results/root/runXXXXX/` |
 
-`run_dcprm` 成功後、fit 開始時 hash から**書き換わった** chamber QA PDF だけを Slack の run スレッドへ投稿する（連結はしない。未更新なら投稿しない。送信失敗時はCHECKで停止する）。成功分は `qa_manifests/<exec_id>/` へ seal し、fit 入力 / 更新後の parameter sha を manifest に残す。`EXIT_CHECK` のときはスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_dc_qa_slack.py <run> {t0|drift|resi|reso} (--pdf PATH | --manifest PATH) [--bcout|--bcin|--all] [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。
+`run_dcprm` 成功後、fit 開始時 hash から**書き換わった** chamber QA PDF だけを Slack の run スレッドへ投稿する（連結はしない。未更新なら投稿しない。送信失敗時はCHECKで停止する。auto実行のPDF説明は「承認操作不要」とし、承認待ちを案内しない）。成功分は `qa_manifests/<exec_id>/` へ seal し、fit 入力 / 更新後の parameter sha を manifest に残す。`EXIT_CHECK` のときはスレッドへ短文。設定は [[Hodoscope-Calibration]] と同じ `slack_local.yml`。再送: `calibration/scripts/post_dc_qa_slack.py <run> {t0|drift|resi|reso} (--pdf PATH | --manifest PATH) [--bcout|--bcin|--all] [--kaon] [--dry-run]`（`--manifest` は seal パスの sha・run/mode/particle 一致を要求）。
 
 ## このあと
 
