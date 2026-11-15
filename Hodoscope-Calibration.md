@@ -233,3 +233,16 @@ PC側はADC MIPと同じ `~/mip.sh RUN`（Kは `--kaon`）で起動する。画�
 差分確認 → WriteでT0用の初期条件だけを保存し、既存の `hodo_t0` 確認待ちに対してdecodeから再実行する。HDPRMやPHCを自動で進めず、新しいT0 QAと確認待ちへ戻る。Writeは粒子・run・確認待ちのidが一致する場合のみ有効。T0が最後の段階で最終承認待ちの場合もWriteでき、T0だけを再実行して新しい最終承認待ちへ戻す。承認済みrunは閲覧・調整・仮保存まで。元のFit結果が無い旧出力はT0校正の再実行を案内する。
 
 T0の仮保存は `results/calib/runXXXXX/t0_web_<S>.json`。確定条件は既存 `fit_overrides.json` の `fit/BH2/t0/bh2-SEG-t0/gaussian_fit/<S>` に保存し、`fit_override_t0.txt` と `E72_T0_FIT_OVERRIDE` でC++へ渡す。ADC MIPの条件・仮保存とは分離する。校正定数への反映は従来の `T0_Offset` → `update_param t0` が担当し、Webから直接offset値を書き換えない。PHCの範囲選択は従来どおり。
+
+
+### Web手直しの状態整合性（2026-11-15）
+
+Hodoのlane状態が存在する場合、それだけをWrite可否の判定に使う。親の古い完了状態へ戻って判定しない。lane側のセッションとauto指定も確認し、再実行中・承認済み・別段階・auto運転中のWriteを拒否する。親runの最終承認も、対象laneの処理が終わるまで受け付けない。
+
+Fit中はパラメータと画面切替を一時的に無効にする。遅れて届いた別chの曲線は表示しない。別タブで仮保存や確認待ちが変わった場合、古い差分確認のWriteを無効にする。入力や校正設定が変わった際は一覧・編集・曲線の応答を返す直前にも再確認する。
+
+保存済みFitにNaN等の不正値があるchは、曲線を描かず、不正な保存値であることを表示して調整用の初期値だけを用意する。ほかのchの一覧は表示を続ける。不正なchはFit・集計に成功するまで採用できない。
+
+初期条件は全項目を検証してから保存し、C++用テキストを一時ファイルから置き換える。既存JSONの破損を空の設定として扱わず、エラーにして既存ファイルを保護する。
+
+回帰テストは `tests/test_hodo_web_audit.py`。ブラウザの遅延・別タブ操作は `tests/browser_hodo_web_races.js` で確認する。後者は既存のPlaywrightとPlotlyを使用し、`PLOTLY_JS` を指定する。必要に応じて `PLAYWRIGHT_MODULE`、`BROWSER_EXECUTABLE` を指定できる。APIはすべて模擬応答で、実データや校正状態を変更しない。
