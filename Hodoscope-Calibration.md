@@ -37,6 +37,10 @@ K の窓で較正するときは suffix を `K_...` にして、`run_hodo.py` �
 | `hdphc` | `<検出器>_PHC` | パルス高補正（PHC） | `param/HDPHC/e72/HodoPHCParam_runXXXXX_<S>` |
 | `htof` | `HTOF_Calib` | HTOF（[[HTOF-Calibration]]） | HDPRM・HDPHC |
 
+BAC・KVCのHDPRM PDFには、入力ROOTに保存されているNPE分布も末尾に載せる。BACはoffline sumとseg4のonline sum、KVCは全8セグメントのoffline/online sumとa〜d。全イベント、指定粒子Pi/K、その粒子のTDC窓内（`_AwT`）を、元のbin・件数のまま重ねる。NPEが無い旧ROOTは欠落を表示し、既存のADC/TDC QAは残す。同じPDFに含めるため、統合QA・Slackにも通常の経路で載る。
+
+NPEはそのROOTをdecodeした時のパラメータで計算済みの値であり、今回のHDPRM更新を反映したNPEの再計算は行わない。更新後の分布を確認したい場合だけ、decodeし直してHDPRMを再実行する。自動で2回回す処理は追加しない。
+
 fit 範囲のヒントや run・チャンネル固有の例外は `common/include/params.h`（`hdprm_params` など）に置く。
 
 ## 検出器の組（`--ftof`）
