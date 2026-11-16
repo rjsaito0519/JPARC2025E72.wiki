@@ -167,14 +167,14 @@ TDC windowと同じ方式で、PC（WSL）からSSHトンネルを開く。ROOT�
 PCへ初回だけ起動スクリプトをコピーする。
 
 ```bash
-scp kek:/home/had/sryuta/JPARC2025E72/calibration/mip_web/mip_local.sh ~/mip.sh
-chmod +x ~/mip.sh
-~/mip.sh 2977
+scp kek:/home/had/sryuta/JPARC2025E72/calibration/mip_web/calib_local.sh ~/calib.sh
+chmod +x ~/calib.sh
+~/calib.sh 2977
 # Kの場合
-~/mip.sh 2977 --kaon
+~/calib.sh 2977 --kaon
 ```
 
-`http://localhost:8767/` を開く。WSLで `explorer.exe` が使える場合は自動でブラウザを開く。終了は起動端末でCtrl-C。ポート変更は `MIP_PORT=18767 ~/mip.sh 2977`。SlackのHDPRM確認カードにもWebへのリンクが付くが、PC側で先に起動が必要。別runのリンクを開いた場合は操作を止め、正しい起動コマンドを表示する。サーバーはKEKのconda `work` を使用し、追加のpip installは不要。
+`http://localhost:8767/` を開く。WSLで `explorer.exe` が使える場合は自動でブラウザを開く。終了は起動端末でCtrl-C。ポート変更は `CALIB_PORT=18767 ~/calib.sh 2977`。SlackのHDPRM確認カードにもWebへのリンクが付くが、PC側で先に起動が必要。別runのリンクを開いた場合は操作を止め、正しい起動コマンドを表示する。サーバーはKEKのconda `work` を使用し、追加のpip installは不要。
 
 ### 画面と操作
 
@@ -226,7 +226,7 @@ Writeは既存の `hodo_hdprm` 確認待ちに結び付ける。別段階や承�
 
 ## BH2 T0 offsetをWebで手直しする
 
-PC側はADC MIPと同じ `~/mip.sh RUN`（Kは `--kaon`）で起動する。画面上部の「校正段階」を **BH2 T0 offset** に切り替えるか、`http://localhost:8767/?run=RUN&mode=t0` を開く。Slackの `hodo_t0` 確認カードからもこの画面へ進める。
+PC側はADC MIPと同じ `~/calib.sh RUN`（Kは `--kaon`）で起動する。画面上部の「校正段階」を **BH2 T0 offset** に切り替えるか、`http://localhost:8767/?run=RUN&mode=t0` を開く。Slackの `hodo_t0` 確認カードからもこの画面へ進める。
 
 通常のT0校正が保存した時間差ヒストグラムとGaussian Fitを表示し、Webを開いただけでは再Fitしない。15セグメントを12個ずつ2ページに分ける。p0（規格化）、p1（offset / ns）、p2（幅 / ns）とFit範囲を調整し、Fitに成功したchを仮保存する。範囲は固定、または指定範囲内で中心±2σに自動調整する。負のoffset・範囲にも対応する。
 
