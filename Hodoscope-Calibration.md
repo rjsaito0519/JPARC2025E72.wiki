@@ -169,12 +169,14 @@ PCへ初回だけ起動スクリプトをコピーする。
 ```bash
 scp kek:/home/had/sryuta/JPARC2025E72/calibration/mip_web/calib_local.sh ~/calib.sh
 chmod +x ~/calib.sh
+~/calib.sh
+# runを直接指定して開くことも可能
 ~/calib.sh 2977
-# Kの場合
+# Kを直接選ぶ場合
 ~/calib.sh 2977 --kaon
 ```
 
-`http://localhost:8767/` を開く。WSLで `explorer.exe` が使える場合は自動でブラウザを開く。終了は起動端末でCtrl-C。ポート変更は `CALIB_PORT=18767 ~/calib.sh 2977`。SlackのHDPRM確認カードにもWebへのリンクが付くが、PC側で先に起動が必要。別runのリンクを開いた場合は操作を止め、正しい起動コマンドを表示する。サーバーはKEKのconda `work` を使用し、追加のpip installは不要。
+`http://localhost:8767/` が較正レビューの入口。run番号なしで接続し、Slackの「Webで手直し」から対象run・段階を開くか、入口の保存済み結果一覧からrun・粒子・段階を選ぶ。WSLで `explorer.exe` が使える場合は自動でブラウザを開く。終了は起動端末でCtrl-C。ポート変更は `CALIB_PORT=18767 ~/calib.sh 2977`。SlackのHDPRM確認カードにもWebへのリンクが付くが、PC側で先に起動が必要。別runのリンクも同じ接続で開ける。run・粒子・段階ごとに仮保存と操作トークンを分離し、画面上部に対象を常時表示する。Pi/Kが両方ある場合は較正セッションを優先し、粒子を決められなければ一覧で明示選択する。サーバーはKEKのconda `work` を使用し、追加のpip installは不要。
 
 ### 画面と操作
 
@@ -226,7 +228,7 @@ Writeは既存の `hodo_hdprm` 確認待ちに結び付ける。別段階や承�
 
 ## BH2 T0 offsetをWebで手直しする
 
-PC側はADC MIPと同じ `~/calib.sh RUN`（Kは `--kaon`）で起動する。画面上部の「校正段階」を **BH2 T0 offset** に切り替えるか、`http://localhost:8767/?run=RUN&mode=t0` を開く。Slackの `hodo_t0` 確認カードからもこの画面へ進める。
+PC側はADC MIPと同じ `~/calib.sh` で接続し、SlackのT0リンクか入口の一覧から選ぶ。runを直接指定する `~/calib.sh RUN [--kaon]` も使える。画面上部の「校正段階」を **BH2 T0 offset** に切り替えるか、`http://localhost:8767/?run=RUN&mode=t0` を開く。Slackの `hodo_t0` 確認カードからもこの画面へ進める。
 
 通常のT0校正が保存した時間差ヒストグラムとGaussian Fitを表示し、Webを開いただけでは再Fitしない。15セグメントを12個ずつ2ページに分ける。p0（規格化）、p1（offset / ns）、p2（幅 / ns）とFit範囲を調整し、Fitに成功したchを仮保存する。範囲は固定、または指定範囲内で中心±2σに自動調整する。負のoffset・範囲にも対応する。
 
@@ -316,3 +318,5 @@ Slack QAの先頭ページは、粒子選択なしの `CBtof0`。BHT/BH2の全�
 また、`EventAnalyzer::HodoHit` のBHT PHC TH2では、2個目以降の時間にも最初のentryのDeltaEを使っている不整合を確認した。nativeのFiberHit補正は各entry自身のDeltaEを使う。analyzerの修正依頼は `docs/change_requests/hodo_phc_multihit_amplitude.md` に記録した。本番analyzerを変更したという意味ではない。代表イベントでの誤対応率を全PHC Fit標本の割合と混同しない。
 
 実験コード・native照合・結果は `/group/had/sks/Users/sryuta/tmp/phc_channel_study_20261116/`。旧値維持・新しい採用基準・反復更新をライブ運転へ切り替える前に、主峰の位置とモデルの曖昧さを含めて検証する。既存のlive更新・承認待ち・元journalは、このstudyでは変更しない。
+
+同じサーバーノード・ポートに較正レビューの入口が起動済みなら再利用する。既存の入口を再利用した場合、Ctrl-CはSSH接続だけ閉じる。新しく起動した場合は接続終了時にその入口も終了する。既存の較正ジョブを接続のために再実行しない。
