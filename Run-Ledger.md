@@ -1,6 +1,6 @@
 # run台帳とGoogleスプレッドシートの手動同期
 
-[Issue #55](https://github.com/rjsaito0519/JPARC2025E72/issues/55) の初期手動版。2026-11-16にKEKCC cw05から、元CSV2つの取得、個人用シートでのメモ・タグ・独自列の保持、並べ替え後の再同期、全体一覧への書き込みと再読込を確認した。
+[Issue #55](https://github.com/rjsaito0519/JPARC2025E72/issues/55) の手動同期。2026-11-16にKEKCC cw05から、元CSV2つの取得、個人用シートでのメモ・タグ・独自列の保持、並べ替え後の再同期、全体一覧への書き込みと再読込を確認した。
 
 元シートは公開済みCSV exportを読み取り専用で取得する。Google認証を元シートへ送らず、元情報の共有設定も変更しない。書き込むのは設定で指定した別ファイルだけ。元の2つのIDを同期先へ指定した場合は拒否する。
 
@@ -15,7 +15,15 @@ destination: YOUR_PERSONAL_SPREADSHEET_ID
 credential_file: ~/.config/e72/google-sheets-service-account.json
 tab: E72_Test
 cache_dir: ~/.cache/e72/run-ledger
+sources:
+  - name: SOURCE_NAME
+    spreadsheet_id: YOUR_READ_ONLY_SOURCE_ID
+    gid: 0
+    layout: 2025-11
+junk_runs: []
 ```
+
+`sources` は必須。実際の元シートID・gidは個人設定にだけ記載する。対応layoutは `2025-11` と `2026-04`。元の2シートはIDのハッシュでも同期先への指定を拒否する。同期先URL/ID、元シートURL/ID、鍵、共有先メールアドレスをコード・設定例・Wikiへ載せない。個人設定は `~/.config/e72/` に置き0600、ディレクトリは0700とする。`.gitignore` は既に追跡されたファイルや履歴からの削除機能ではないため、コミット前に差分も確認する。
 
 認証には `google-auth` を使い、シート操作は小さいRESTクライアントで行う。KEKCCではCondaの正本へ追加する。2026-11-16の検証では既存work環境へcondaで導入し、envfsも再作成した。
 
@@ -46,6 +54,19 @@ python calibration/scripts/sync_run_ledger.py --write
 `--config PATH` で設定ファイルを変更できる。`--runs` はカンマ区切りのrunと `2977-2978` の範囲を扱う。この指定時は対象runだけ更新し、ほかの行を削除しない。元CSVは全体を取得・検証する。
 
 成功はexit 0。一部の元シート取得失敗は、前回成功分を維持し、取得できた部分を反映してexit 2。認証・書き込み・整合性等の失敗はexit 1。Google側の失敗を較正失敗へ変換せず、同期だけ再実行できる。同期コマンドから較正の再実行・承認・parameter変更は行わない。
+
+## 表示と用途分類
+
+`--write` のたびに最新の較正記録を読み、状態の値と表示を反映する。常駐の定期同期は行わない。較正中・終了後など、更新したいときに同じコマンドを実行する。
+
+- 状態セルだけを色付け：承認照合済みは緑、実行中/待機中は青、最終確認待ち/保留/停止/処理完走（承認は別）/検証不能は黄、失敗/状態不整合は赤、未連携は灰。処理完走を承認済みの緑にしない。
+- run番号セルは用途で別に色付け：Physicsは薄紫、較正は淡い青緑、その他は白（色なし）、不明は灰。`用途` と `分類根拠` の列も表示する。
+- 明示的なPhysics Run/E72PhysicsはPhysics。pedestal/calibration/beam through/FTOFは較正。cosmic/junk/dummyはその他。
+- 単純なBeam/KBeam triggerがrun番号の欠番なくPhysicsの直前に連続している場合も較正候補として分類する。複合トリガー・Beam checkだけの記載・調整/scan/study・離れたrunは推測で較正にしない。用途分類はデータ品質の保証ではない。
+- 検出器OFFは一律junkにしない。本人が確認したrunのみ個人設定の `junk_runs` に追加する。未確認のOFF記載は不明とする。
+- 旧表には不足する用途列を末尾へ追加する。独自列・メモ・タグは移動も上書きもしない。
+- タイトルは幅560pxで折り返し、上揃え。状態列も折り返す。表示設定の初回反映時は行の高さを内容に合わせる。
+- 条件付き書式の独自マーカーを持つルールだけ更新する。本人が作った他のルールは削除しない。同期中の構造編集は後述の制約に従う。
 
 ## 一覧の所有範囲
 
