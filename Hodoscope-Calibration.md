@@ -221,9 +221,20 @@ Writeは既存の `hodo_hdprm` 確認待ちに結び付ける。別段階や承�
 ## TODO: KVCのペデスタル以外の広いNPE成分を調べる
 
 - [ ] **保留（2026-11-15、run02489）**: HDPRM QAのKVC NPEに、ペデスタル以外の広い成分が見える。既存ROOTの比較ではTDC時間窓（AwT）やPi選択でも残る。T1ヒット条件を加えるとseg0では高NPE成分が減る一方、seg2〜3では残り、セグメント差がある。
-- [ ] 同じセグメントのonline / offline sumとa〜dを比較し、特定PMTに偏るか、共通する成分かを確認する。
-- [ ] 粒子選択なし / Pi・K、AwTあり・なし、T1ヒットありの既存ヒストグラムを比較する。例: `KVC_Hit_Npe_seg0S_offline`、`_AwT`、`_Pi`、`_AwT_Pi`、`_T1_Pi`、`_T1_AwT_Pi`。
+- [x] 既存ROOTの同じセグメントのonline / offline sumとa〜dを比較した（2026-11-16、下記）。原因の特定は別途必要。
+- [x] 粒子選択なし / Pi・K、AwTあり・なし、T1ヒットありの既存ヒストグラムを比較した。例: `KVC_Hit_Npe_seg0S_offline`、`_AwT`、`_Pi`、`_AwT_Pi`、`_T1_Pi`、`_T1_AwT_Pi`。
 - [ ] 必要に応じてrun間・時間による変化も調べ、定常性を確認する。現段階では「定常BG」は仮説であり、信号・BG・校正由来の区別は未確定。原因を確認するまでは、この成分を除くカットや校正変更を追加しない。
+
+
+### 既存NPEヒストグラムの比較（2026-11-16）
+
+run2489/2500/2509/2512/2524/2977/3005の7run・2,688ヒストグラムを読み取り専用で比較した。ROOTのinode・size・mtimeを前後で照合し、入力の変化がないことを確認した。再decode・Fit・新しいカット・校正値変更は行っていない。
+
+run2489のoffline sum、Pi+AwTでは、通常bin内で50 NPE以上の割合がseg0で約17.0%、T1を追加すると約3.2%だった。一方、seg2は約88.7→89.0%、seg3は約84.8→85.2%で残る。50 NPEは比較のための診断値で、BG判定や本番の採用カットではない。T1追加は選択する集団も変えるため、BG除去効率とは解釈しない。
+
+同じPi+AwTのa〜dの通常bin内中央値はseg2で約44.5〜52.2 NPE、seg3で約39.0〜41.9 NPE。特定の1本だけに偏った形ではない。online sumにも大きなNPE成分があるが、個別の周辺分布だけで信号・BG・共通校正ずれを区別できない。異なるrunはビーム・trigger条件が違うため、今回のrun比較だけで定常性を確定しない。underflow/overflowは通常binの集計から分け、overflowを物理的な高NPE成分と決めつけない。
+
+作業記録と比較資料はサーバーの `/group/had/sks/Users/sryuta/tmp/kvc_npe_followup_20261116/`。`kvc_npe_existing_histograms.pdf`（10ページ）、`histogram_metrics.csv/json`、入力を記録した`manifest.json`、再現スクリプトを保存した。原因同定、同じビーム・trigger条件での時間変化、eventごとの相関・時間sidebandの確認は未完了。
 
 
 ## BH2 T0 offsetをWebで手直しする
