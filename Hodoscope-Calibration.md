@@ -303,3 +303,16 @@ Slack QAの先頭ページは、粒子選択なしの `CBtof0`。BHT/BH2の全�
 品質studyでは元の `CBtof0` TH1もTTreeから照合し、粒子選択・イベントを揃えたnative選択と、基準回の代表ペアを固定した比較を併記した。後者は単一ヒットのBH2クラスターでペアが一意に特定できる部分集合。選び直しによる見かけの細さを、補正自体の改善と混同しない。図は上記scratchの `cbtof0_comparison.pdf`。
 
 イベントを候補選択用・検証用に分けたが、元のPHC Fitは全イベントを使用している。この検証は採用候補選びの過剰調整を見るもので、校正Fitから完全に独立した評価ではない。次の更新方式の比較では、校正Fit用イベントも分離する。
+
+
+#### ch位置・PHC形状を分けた追加study（2026-11-16）
+
+同じ6runの凍結した本番候補を出発点に、固定代表ペアからヒット自身のADC/TOTとside別の未補正時間を取り出し、既存PHC関数によるCMeanTimeを再現した。BHTはraw trailingをmatched leadingへ対応させ、各entryのTOTをHDPRMで変換する。TTreeの `bht_de_u/d` は既定のentry0の値なので、後のentryのTOTとして使わない。
+
+診断では、BHT/BH2のch別定数項を同時に解く方式と、それに残存ADC/TOT依存を加える方式を比較する。追加補正のFitは選択用イベントだけで行い、別のイベントでch別中心・分布の幅・ADC/TOT依存を確認する。相手chを固定した比較も用い、両検出器のずれを別々に全量補正して二重に引かない。BTOFだけでは両検出器の絶対offsetを一意に分離できないため、定数項の分担はgaugeの選び方に依存する。
+
+形状の試案は既存type1関数のp1を固定し、p0の残差とch別定数を同時に推定する。低統計・対応不能のchは旧値をそのまま維持する。このstudy上の条件やHuber損失を本番基準として導入したわけではない。数値的な再現・収束と、信号ピークの適切な校正を区別する。中央値が揃っても複数成分の主峰が0に立つとは限らないため、単一Gaussian・複数Gaussian・共通形状による比較も診断として残す。Gaussianの各成分へ粒子名を自動付与しない。
+
+また、`EventAnalyzer::HodoHit` のBHT PHC TH2では、2個目以降の時間にも最初のentryのDeltaEを使っている不整合を確認した。nativeのFiberHit補正は各entry自身のDeltaEを使う。analyzerの修正依頼は `docs/change_requests/hodo_phc_multihit_amplitude.md` に記録した。本番analyzerを変更したという意味ではない。代表イベントでの誤対応率を全PHC Fit標本の割合と混同しない。
+
+実験コード・native照合・結果は `/group/had/sks/Users/sryuta/tmp/phc_channel_study_20261116/`。旧値維持・新しい採用基準・反復更新をライブ運転へ切り替える前に、主峰の位置とモデルの曖昧さを含めて検証する。既存のlive更新・承認待ち・元journalは、このstudyでは変更しない。
