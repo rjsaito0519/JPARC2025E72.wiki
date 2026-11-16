@@ -1,0 +1,106 @@
+# run台帳とGoogleスプレッドシートの手動同期
+
+[Issue #55](https://github.com/rjsaito0519/JPARC2025E72/issues/55) の初期手動版。2026-11-16にKEKCC cw05から、元CSV2つの取得、個人用シートでのメモ・タグ・独自列の保持、並べ替え後の再同期、全体一覧への書き込みと再読込を確認した。
+
+元シートは公開済みCSV exportを読み取り専用で取得する。Google認証を元シートへ送らず、元情報の共有設定も変更しない。書き込むのは設定で指定した別ファイルだけ。元の2つのIDを同期先へ指定した場合は拒否する。
+
+## 初回設定
+
+1. Google CloudでSheets APIを有効化し、サービスアカウントのJSON鍵を本人だけ読めるGit管理外の場所へ保存する。
+2. 個人用スプレッドシートを、そのJSONの `client_email` へ編集共有する。元シートをサービスアカウントへ追加共有する必要はない。
+3. `calibration/config/run_ledger_example.yml` を `~/.config/e72/run-ledger.yml` へコピーし、同期先ID、認証ファイル、タブ名を設定する。個人設定・鍵をリポジトリへ置かない。
+
+```yaml
+destination: YOUR_PERSONAL_SPREADSHEET_ID
+credential_file: ~/.config/e72/google-sheets-service-account.json
+tab: E72_Test
+cache_dir: ~/.cache/e72/run-ledger
+```
+
+認証には `google-auth` を使い、シート操作は小さいRESTクライアントで行う。KEKCCではCondaの正本へ追加する。2026-11-16の検証では既存work環境へcondaで導入し、envfsも再作成した。
+
+```bash
+conda install -n work --freeze-installed --override-channels -c conda-forge google-auth
+```
+
+envfsを使う場合は、環境更新が終わってから `~/local/bin/envfs.sh repack work` を行う。使用中のプロセスがあると再マウントできないため、既存の管理手順に従って利用中サービスを再起動する。他ノードの既存マウントには、そこで安全に再マウントするまで反映されない。実環境を直接使う場合は `~/.conda/envs/work/bin/python3` でも実行できる。
+
+## コマンド
+
+myanalysisルートから実行する。既定はdry-runで、Googleへの書き込みはしない。元CSVの成功cache・読み取り専用の較正snapshot・更新予定はローカルへ保存する。
+
+```bash
+# Google認証を使わず、元CSVとローカルの較正記録を取得・保存
+python calibration/scripts/sync_run_ledger.py --local-only
+
+# 接続先を読み、変更予定を表示する。タブが未作成でも作成はしない
+python calibration/scripts/sync_run_ledger.py
+
+# 初回はテスト用タブへ少数runを書いて確認
+python calibration/scripts/sync_run_ledger.py --write --tab E72_Test --runs 1916,2189,2500,2977,3005
+
+# 設定した本番一覧へ同期
+python calibration/scripts/sync_run_ledger.py --write
+```
+
+`--config PATH` で設定ファイルを変更できる。`--runs` はカンマ区切りのrunと `2977-2978` の範囲を扱う。この指定時は対象runだけ更新し、ほかの行を削除しない。元CSVは全体を取得・検証する。
+
+成功はexit 0。一部の元シート取得失敗は、前回成功分を維持し、取得できた部分を反映してexit 2。認証・書き込み・整合性等の失敗はexit 1。Google側の失敗を較正失敗へ変換せず、同期だけ再実行できる。同期コマンドから較正の再実行・承認・parameter変更は行わない。
+
+## 一覧の所有範囲
+
+1runにつき1行。初期配置はrunキー・run番号・タイトル・**メモ・タグ**・較正状態・各工程の状態を先に並べ、元情報や確認情報を続ける。
+
+- `run_key` が識別子。`run02977` のような形式で、行番号を識別子にしない。手で書き換えない。
+- **メモ・タグは一覧上で直接編集する正本**。同期はこれらへ書かない。メモ専用タブや履歴タブは作らない。
+- 元情報・較正状態等は機械管理。手で変えても次回同期で元情報・ローカル記録へ戻る。
+- 名前を付けた独自列を追加しても、その値は更新しない。必要な既存ヘッダーは削除・改名しない。
+- 行の並べ替え後も、次回同期でキーを再解決する。新しいrunは末尾に追加し、既存行を自動で並べ替えない。
+- runキーの重複や未知のヘッダー構成は、書き込む前に停止する。キーなしのメモ行があっても、その行を新run用に再利用しない。
+
+元シートの `memo` は個人メモと区別し、`元シートメモ` に表示する。
+
+## 状態の意味
+
+`Hodo / BcIn / BcOut / D5` はlaneごとの最新記録を優先する。coordinatorだけに記録がありlaneのJSONがない場合は未確認。失敗・実行中・保留のlaneを、古い親の承認表示で隠さない。
+
+- 処理完走と最終確認待ち・承認済みを区別する。
+- `対象範囲の承認済み` は記録されたplanだけの承認であり、全工程の較正済みを意味しない。対象工程・較正粒子・版を一緒に表示する。
+- 保存された承認のsubject SHAと現在のparameter/decode/QA等を、既存の `calib_approval.build_subject` で照合する。不一致・検証不能・未確認項目は明示する。
+- この照合で元の承認や状態を無効化しない。副作用のある `ops.py status` / `reconcile_stale_approval` は呼ばない。
+- JSON一覧のtokenとsubjectを再確認し、同時更新で一貫したsnapshotが取れなければ未確認とする。前回snapshotと成功情報はcacheに保持する。
+- 較正粒子は工程ごとの情報。元シートの `粒子` と同じとは限らない。
+- `解析状態` は初期版では **未連携**。記録がないことを未解析・未較正と断定しない。
+- `前回成功` は同期で観測した検証可能な処理完走等と、既存の承認journalによる過去の記録。現在の失敗でも消さない。導入以前のすべての成功を復元する機能ではない。
+
+## 元情報と取得失敗
+
+2つのCSVは別々の既知layoutで検証する。Titleは2025-11がF列、2026-04がG列。ラベルのない列も隣接ヘッダーを検査し、列のずれを黙って受け入れない。既存のbeam分類スクリプトの除外・手動補正は適用せず、元値を保存する。
+
+- 複数出典の値が食い違えば両方を保持し、要確認にする。一方を後勝ちで採用しない。
+- 範囲行はrunごとに展開する。元の範囲・行・出典・範囲全体の時刻はcacheに保持し、個別runの時刻・所要時間は不明として空欄にする。
+- 元シートから消えたrunも、過去の元情報・較正記録・個人メモとともに残し、不在を表示する。
+- HTTP/認証HTML・空CSV・ヘッダー変更・壊れたrun範囲は失敗扱い。前回成功分と最終成功時刻を維持し、取得失敗を削除と扱わない。
+- 成功したraw CSVはSHA別に保存し、検証後にJSON cacheをatomic更新する。cacheのsource ID/gid/layoutが変わった場合は、別のsource名/cacheを使う。
+
+## 同時編集・通信切断
+
+同じcacheと同じ同期先への実行は、共有ホーム上のファイルロックで直列化する。更新直前にもヘッダーとrunキー配置を再確認し、書き込み後はキーを再解決して機械管理セルを再読込する。APIにはRAW値を渡し、元シートの文字列を式として実行しない。
+
+**同期中は行・列の挿入・削除・並べ替え・ヘッダー変更を避ける。** 通常のメモ・タグのセル編集は上書きしない。前後の検査だけでは、Google側の構造変更に対する原子的な排他やCASにはならない。同期途中で構造変更した場合の完全な保護を保証する実装ではない。問題を検出したら、構造を安定させて再同期する。
+
+APIの書き込みは盲目的に再試行しない。応答が失われても再読込で結果を照合し、確認できなければ未反映として終了する。次回は現在のキー配置から更新を作り直す。append APIで同じrunを追加し直さない。複数batchの途中失敗でも同じ方法で再開する。
+
+REST要求は1回の手動実行あたり20回の予算、データ更新は約700 KBずつに分割。読み取りの一時的な429/5xxは上限付きbackoffを行う。API側の最新条件は [Google Sheets API limits](https://developers.google.com/workspace/sheets/api/limits)、値の更新仕様は [values guide](https://developers.google.com/workspace/sheets/api/guides/values) を参照。定期同期・daemon・Apps Scriptは初期版には追加していない。
+
+## 保存場所と検証
+
+既定cacheは `~/.cache/e72/run-ledger/`。
+
+- `sources/*.json`, `raw/*.csv`: source別の成功分と取得時刻。
+- `ledger.json`: 最新snapshot、出典、前回成功。Googleへ保存できなくても保持する。
+- `export.json`, `plan.json`: 更新用の値と予定。個人メモ・タグの値はコピーしない。
+- `last_publish.json`: 最後の書き込み試行結果。
+- `last_publish_success.json`: 最後に再読込確認まで成功した結果。
+
+回帰テストは `tests/test_run_ledger.py`。source競合・範囲・削除/取得失敗・raw cacheの修復・読み取り専用承認照合・古い親と現在laneの食い違い・メモ/独自列・行並べ替え・途中batch失敗・応答消失等を確認する。実シートでは5runのテスト用タブでメモ・タグ・独自列を追加して並べ替え、2回の再同期と較正状態ファイルの不変を確認した。
