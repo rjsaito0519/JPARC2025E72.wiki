@@ -358,3 +358,13 @@ Slack QAの先頭ページは、粒子選択なしの `CBtof0`。BHT/BH2の全�
 比較情報のない古いjournalは、幅だけでauto選択しない。新しい系列として再実行するか、保存済みROOTと対応パラメータを確認して再評価する。resumeだけでは旧履歴に必要な情報は補完されないため、まずsummaryを確認する。旧履歴・承認・パラメータをこの修正が自動で書き換えることはない。
 
 凍結ROOTによる4run・12候補のread-only検証では、2509の後続回で対象が2個・4個欠けた。4runすべての後続候補に件数減またはflow増があり、暫定条件では初回を選択した。この検証は比較ガードの動作確認であり、候補の物理的な優劣の証明ではない。analyzer側のPHC入力修正と、最低統計・許容幅のstudyは引き続き必要。
+
+### BHT multi-hit入力のstudy（2026-11-17）
+
+analyzerのown-entry振幅・Hit QA修正（1a6645c / 51c091e）を確認し、2977・2509の各30,000イベントを私有conf・別出力でdecodeした。各252のBHT PHCヒストをflow込みで再構成でき、同じhitの時刻は旧凍結ROOTと一致した。
+
+6run・約416万pairでFill政策を比較した。BHT Uの既存PHC時間/X範囲内に残るentry>0は2977で3.86%、3005で3.68%。この後続入力の同じsegment/参照のentry0は範囲外で、first-onlyは妥当な後続候補も除いてしまう。範囲内の複数入力には隣接segmentの時刻の近いhit群が多く、複数=BGとは扱えない。一方、離れたsegmentの候補やBH2への重複参照は別に評価する必要がある。
+
+補正後BTOFが0最近傍のhitだけを採ると、真のhitを含まないtoyでも幅が細くなる。この分布だけをPHC改善の根拠にしない。対象chごとのイベント重みを揃えると入力平均・Profileにも差があり、群化/重み/独立な対応付けのstudyを続ける。本番のFill政策・時間窓・PHC値・journal・承認状態は変更していない。
+
+物理的な結果と5ページの図はanalyzer docs/hodo/bht_multihit_phc_study_20261117.md と docs/hodo/report/bht_multihit_phc_20261117.pdf。再現資料はサーバーの /group/had/sks/Users/sryuta/tmp/bht_multihit_study_20261117/。比較ガードの実装と、較正自体の物理的な完成を区別する。
