@@ -368,3 +368,13 @@ analyzerのown-entry振幅・Hit QA修正（1a6645c / 51c091e）を確認し、2
 補正後BTOFが0最近傍のhitだけを採ると、真のhitを含まないtoyでも幅が細くなる。この分布だけをPHC改善の根拠にしない。対象chごとのイベント重みを揃えると入力平均・Profileにも差があり、群化/重み/独立な対応付けのstudyを続ける。本番のFill政策・時間窓・PHC値・journal・承認状態は変更していない。
 
 物理的な結果と5ページの図はanalyzer docs/hodo/bht_multihit_phc_study_20261117.md と docs/hodo/report/bht_multihit_phc_20261117.pdf。再現資料はサーバーの /group/had/sks/Users/sryuta/tmp/bht_multihit_study_20261117/。比較ガードの実装と、較正自体の物理的な完成を区別する。
+
+### 私有analyzerでの群選択PHC試験（2026-11-17）
+
+個人tmpのanalyzerコピーで2509/2977/3005、4政策×5回の較正を作り、event単位50/50で未使用側を比較した。BH2 raw timeが一つだけの条件に加え、既存Time0のraw時刻選択で先に基準を固定する条件も試した。raw countが複数でもTime0が一つに決められることを区別する。参照・BHT群は反復前に固定し、補正後0最近傍へ選び直していない。
+
+全政策を同じTime0先決の検証群で比較すると、一括置換を支持する結果ではなかった。Time0先決・BH2群平均の方式は、2977でch間のずれを抑えたが幅はほぼ同じ、2509/3005ではhalf68が全組み合わせ方式より約5ps悪化した。0からの共通offsetが小さいことと、幅・ch差・shapeが良いことは別に判断する。十分な件数でもFitが失敗するchがあり、値が変わらないことを収束と扱わない。
+
+4学習modeのnative入力TH2を照合し、最終候補10件を各30,000raw event再decodeして個別hit補正時刻が再現することを確認した。未使用event混入なし、map不変、unsupported/他検出器のparam保持も照合。元側のD5 libraryの並行再buildは実験へ取り込まず、私有snapshotで固定した。本番ソース・PHC・journal・承認状態にはこの試験を適用していない。
+
+詳細と7ページ図: analyzer docs/hodo/phc_unique_group_trial_20261117.md、docs/hodo/report/phc_unique_group_trial_20261117.pdf。正本・再現用sourceと全候補: /group/had/sks/Users/sryuta/tmp/phc_unique_group_trial_20261117/。次はFitの識別性・初期値・振幅範囲と、独立な対応付けの評価が必要。本試験だけで自動採用条件を緩めない。
