@@ -379,8 +379,10 @@ analyzerのown-entry振幅・Hit QA修正（1a6645c / 51c091e）を確認し、2
 
 詳細と7ページ図: analyzer docs/hodo/phc_unique_group_trial_20261117.md、docs/hodo/report/phc_unique_group_trial_20261117.pdf。正本・再現用sourceと全候補: /group/had/sks/Users/sryuta/tmp/phc_unique_group_trial_20261117/。次はFitの識別性・初期値・振幅範囲と、独立な対応付けの評価が必要。本試験だけで自動採用条件を緩めない。
 
-### EventAnalyzer較正入力の保守仕様（2026-11-17、未実装）
+### EventAnalyzer較正入力の方針訂正（2026-11-17、本番未実装）
 
-比較で群方式の一律改善は得られなかったが、全pair方式を安全とする結論にはしない。保守仕様Uとして、既存Time0を先に固定し、初回の時間候補が厳密に1hitだけのBHTと1対1で較正する方針を決めた。隣接2hitも初期仕様では較正から外し、全hit QAに残す。entry0限定・補正後0最近傍・群平均による代表化は行わない。新しいCalib_BHT/Calib_T0 familyを使い、旧値保持・map/version確認を接続する。
+同一segment内の時間entryと、別segmentの同時hit/clusterは別問題。過去のevent全体1hit限定Uや隣接cluster限定は今回の対策には採用しない。既存Time0を先に固定し、各BHT segment内で時間候補が1個ならそのentry自身の時刻・振幅を使う。複数ならそのsegmentだけ除外し、他segmentは残す。BHTは各chに1 event最大1点、BH2の較正だけは採用BHT補正時刻のevent平均を参照として1 event 1点とする。
 
-これは変更依頼を確定した状態で、本番コードへの実装・reader切替・新較正値の採用は未。Uは試験した群方式Pと異なり、Pの比較値をUの実測性能とはしない。詳細はanalyzer docs/change_requests/hodo_phc_multihit_amplitude.md。6ページの日本語LaTeX報告書と比較図は docs/hodo/report/phc_calibration_status_20261117/phc_calibration_status_20261117.pdf、同じdirに.texとfig/を保存した。
+保存済み6 runで439,845/440,536 eventを保持（ロス約0.157%）。入力が一意でも新しい定数が全runで優れる保証はなく、幅・裾・ch・振幅依存の悪化を自動承認しない。本番コード・reader切替・新定数採用は未実施で、現在の実行コマンドは変わらない。
+
+詳細はanalyzer docs/change_requests/hodo_phc_multihit_amplitude.md。最新の比較図と数値は docs/hodo/report/phc_per_segment_multihit_20261117/phc_per_segment_multihit_20261117.pdf。正本・再現スクリプト・入力map・fit記録は /group/had/sks/Users/sryuta/tmp/phc_per_segment_multihit_20261117/。
