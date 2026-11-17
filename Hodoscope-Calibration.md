@@ -383,6 +383,6 @@ analyzerのown-entry振幅・Hit QA修正（1a6645c / 51c091e）を確認し、2
 
 同一segment内の時間entryと、別segmentの同時hit/clusterは別問題。過去のevent全体1hit限定Uや隣接cluster限定は今回の対策には採用しない。既存Time0を先に固定し、各BHT segment内で時間候補が1個ならそのentry自身の時刻・振幅を使う。複数ならそのsegmentだけ除外し、他segmentは残す。BHTは各chに1 event最大1点、BH2の較正だけは採用BHT補正時刻のevent平均を参照として1 event 1点とする。
 
-保存済み6 runで439,845/440,536 eventを保持（ロス約0.157%）。入力が一意でも新しい定数が全runで優れる保証はなく、幅・裾・ch・振幅依存の悪化を自動承認しない。本番コード・reader切替・新定数採用は未実施で、現在の実行コマンドは変わらない。
+保存済み6 runで439,845/440,536 eventを保持（ロス約0.157%）。入力が一意でも新しい定数が全runで優れる保証はなく、幅・裾・ch・振幅依存の悪化を自動承認しない。本番実装・新定数採用は未実施。既存設定では従来動作を維持し、mapを明示指定した場合だけ既存PHC histのFill対象を変える。histの追加や既存readerの変更は行わず、従来の実行コマンドもそのまま使える。
 
 詳細はanalyzer docs/change_requests/hodo_phc_multihit_amplitude.md。最新の比較図と数値は docs/hodo/report/phc_per_segment_multihit_20261117/phc_per_segment_multihit_20261117.pdf。正本・再現スクリプト・入力map・fit記録は /group/had/sks/Users/sryuta/tmp/phc_per_segment_multihit_20261117/。
