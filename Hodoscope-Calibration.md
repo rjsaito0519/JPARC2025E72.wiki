@@ -387,4 +387,4 @@ BH2自身のhit選別・組合せ・重みは従来どおり。BH2をTime0の1hi
 
 既存設定では従来動作を維持し、任意設定で明示的に有効化した場合だけBHTの選別を適用する。hist追加、reader切替、必須の外部pair mapは導入しない。CVC/FTOF・T0_TimeOffset・通常QA・TTreeは保つ。
 
-過去の6 run試験はfit窓選択とBH2変更を含むため、ロス0.157%等を今回の性能に流用しない。今回のBHTのみの条件は再試験待ち。本番ソース・定数は未変更。詳細はanalyzer docs/change_requests/hodo_phc_multihit_amplitude.md。過去方式の比較図は docs/hodo/report/phc_per_segment_multihit_20261117/phc_per_segment_multihit_20261117.pdf。
+現行UNIQUEBHTをPHC固定で保存済み6 runに適用して入力混入を検証した。同じBHT segmentの異なる時間entryがfit用TH2へ混ざる組はU/D 7,003/7,037→0/0、較正対象eventは440,536→440,530（減少約0.00136%）。通常hit窓内の実際の多重hitもnative再decodeで非採用を確認した。BH2が複数ある組合せは従来どおり残す。PHC再fit・品質改善は未検証。Gitの既定はUNIQUEBHT=0、ユーザーのローカル試用は1。詳細はanalyzer docs/change_requests/done/hodo_phc_multihit_amplitude.md。現行条件の図は docs/hodo/report/uniquebht_mixing_check_20261117/uniquebht_mixing_check_20261117.pdf。
