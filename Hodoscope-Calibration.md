@@ -6,11 +6,18 @@
 
 UNIQUEBHTは673e713で実装済み。Git既定0、ユーザーのローカル試用1を維持する。同segment内の成立hitが1個の場合だけをPHCに使い、BH2の選別・組合せ・重みは変えない。下方の「未実装」「再fit未検証」は当時の記録で、現在の実装状態・評価は本節を優先する。
 
-現在の本番PHC更新には、使えないfitのchを他chの平均係数で埋める処理が残る。補正関数の共有、統計に応じたoffset共有、BHT/BH2同時offsetはstudyと私有decodeで評価済みだが、**本番未反映**。前回値がない低統計chをすべて個別fitすることは要求しない。共有補正と不確かさを記録し、全体への件数寄与・BTOF中心・幅・裾で優先順位を決める。
+2026-11-18追記：**BHT・BH2・CVCの共有PHC fallbackを正式な更新経路へ実装済み**。正常な個別fitをsideごとに使い、使えないsideだけ既存ROOTの生時刻ヒストグラムから共通shapeとch別offsetを求める。係数の算術平均はこれら3検出器では使わない。共有fitが成立しない場合は従来値を残して未解決と表示する。T1/HTOFの更新方式は従来のまま。
+
+同時更新では、両sideの共有元として使えるBH2のうち統計が最も多いsegmentを基準に選び、1 MIPでの平均補正量を更新前に固定する。BH2の更新対象sideへ同じ定数を加え、shapeとch間の相対差を更新する。基準segment・定数はQAと記録に残る。
+
+run2520の私有設定20,000 raw eventでは、中心0.461→0.027 ns、half68 0.255→0.218 ns。中央BHT27–31の中心は0.007–0.019 ns。native CMeanTimeとPython補正式も一致した。fitに使ったeventを含む実装確認であり、独立データでの性能保証とは区別する。CVCもrun2589の10,000 raw eventで入力hit・fill数を保って動作確認した。
+
+以前完了した16 runの本番paramは今回の確認で書き換えていない。次回の通常PHC実行から新しい処理を使う。保存済み16 run分でも候補生成を確認し、境界へ達した共有fitは適用しないことを確認した。
 
 ### 次に行うこと
 
-- [ ] **優先：PHC共有・fallbackを本番へ実装する。** 係数の単純平均による偏りと、大統計chのfit不安定時の上書きを区別して対処する。BHTの共有形状＋offsetは有望。BH2の一律形状共有は幅が悪化したため、そのまま流用しない。offset同時推定も別runと下流TOFで確認してから導入する。
+- [x] **PHC共有fallback・基準時刻固定・Slack表示を実装し私有decodeで確認（2026-11-18）。** BHT/BH2/CVC、手動範囲優先、今回だけの自動案採用、共有/予測のみ/未解決の表示、QA曲線、round記録のhash照合まで実装した。
+- [ ] **将来の拡張：HTOF用の入力adapter。** 現在のHTOF較正方式を保持する。異なる参照時刻・分布へBTOF/FTOF入力をそのまま流用しない。
 - [x] **D5の不要なHodo依存チェックを修正（2026-11-18）。** D5TrackingはHDPRM/HDPHCを演算に使わない。Hodoを一律に待つ変更はせず、D5の実入力だけをdecode中・fit前の鮮度チェック対象にした。BcIn/BcOut完了待ちとD5内部の順序は維持。詳細はCalibration-Automationの同日追記。
 - [ ] **2514の共通時刻変動を確認。** 同eventのBHT28/29は各約0.93 nsに対し差は約0.20 ns、相関約0.96。ch固有の幅ではなく共通成分が支配的。D5運動量の単純補正でも改善しない。共通時刻基準・ビーム条件の原因は未特定で、PHC係数で無理に吸収しない。
 - [ ] **保留：KVC NPEの広い背景。** 下の既存TODOを維持する。PHC入力修正と独立の課題。
@@ -23,7 +30,19 @@ UNIQUEBHTは673e713で実装済み。Git既定0、ユーザーのローカル試
 - `docs/hodo/report/uniquebht_mixing_check_20261117/current_version_evaluation_20261118.md`
 - `docs/hodo/report/uniquebht_mixing_check_20261117/low_statistics_study_20261118.md`
 
-本節の追記では本番コード・較正値を変更していない。研究用スクリプトを正式な較正経路へ組み込んだ状態でもない。
+共有fallbackの操作と記録は次節を参照する。以前のstudy記録は当時の未実装状態を含む履歴として残す。
+
+## 共有PHCの操作・記録（2026-11-18）
+
+- 起動方法は従来どおり。`./calib.py <run> --hodo --local`、または既存のYAMLから実行する。autoでは範囲の確認待ちは作らず、自動選択を記録する。
+- `calibration/scripts/phc_conf.py`の`limits_dict`に手動範囲がある場合は常に優先する。指定範囲を共有shapeの学習元に使い、fitの成立条件も満たす必要がある。
+- 通常モードで範囲確認が出たら、PDFを見て**「範囲を確定して再実行」**を押す。自動案はそのrun・粒子のセッションだけに保存する。`phc_conf.py`には追記しない。restartで解除、resumeでは維持する。
+- **「範囲を編集」**または`/calib phc-range`で明示的に指定した場合だけ手動設定を保存する。手動値はセッション内の自動案より優先する。
+- SlackのPDFコメントは検出器ごとに「個別 / 共有 / 予測のみ / 未解決」を1行で表示。単位は**readout side**。「予測のみ」は対象sideのfit域内にデータがなく、個別に較正できたという意味ではない。「未解決」は今回更新していない。
+- 統合PDFに共有補正の概要と曲線を追加する。BH2の基準segmentと定数を表示し、生データへのfit曲線と適用曲線を区別する。従来の個別fitページも続く。
+- `results/calib/runXXXXX/phc_shared_<Pi|K>.json`に入力ROOT/fitのtoken、設定元、源ch、side別shape、対象chのoffset推定と縮約、未解決理由、書込済みparamのhashを保存する。
+- round snapshotに共有記録とhashを封印し、採用時にparamと一緒に照合・復元する。QA manifestにも同じ実行の記録を含める。
+- 共有fitは既存TH2の0.6–1.4 MIP域で源ch別の定数を持つHuber fit。源は最低2ch、各300 fills以上・6振幅bin以上を要求する。統計はfill数であり独立event数とは同一視しない。境界・識別不能は未解決として保持する。
 
 ```
 run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force] [--skip-qa]
