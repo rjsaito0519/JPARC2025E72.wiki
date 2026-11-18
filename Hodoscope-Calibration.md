@@ -1,5 +1,30 @@
 # Hodoscope の較正（`run_hodo.py`）
 
+## 現状と残件（2026-11-18 最終確認）
+
+11/17開始のbeam-table 16 runは、2491/2502のD5だけ再開した分を含め、Hodo/BcOut/BcIn/D5の全64 laneがdone/rc0。PHC採用後の再decode照合も全16 runで一致した。計算の完了と全chの品質保証は区別する。
+
+UNIQUEBHTは673e713で実装済み。Git既定0、ユーザーのローカル試用1を維持する。同segment内の成立hitが1個の場合だけをPHCに使い、BH2の選別・組合せ・重みは変えない。下方の「未実装」「再fit未検証」は当時の記録で、現在の実装状態・評価は本節を優先する。
+
+現在の本番PHC更新には、使えないfitのchを他chの平均係数で埋める処理が残る。補正関数の共有、統計に応じたoffset共有、BHT/BH2同時offsetはstudyと私有decodeで評価済みだが、**本番未反映**。前回値がない低統計chをすべて個別fitすることは要求しない。共有補正と不確かさを記録し、全体への件数寄与・BTOF中心・幅・裾で優先順位を決める。
+
+### 次に行うこと
+
+- [ ] **優先：PHC共有・fallbackを本番へ実装する。** 係数の単純平均による偏りと、大統計chのfit不安定時の上書きを区別して対処する。BHTの共有形状＋offsetは有望。BH2の一律形状共有は幅が悪化したため、そのまま流用しない。offset同時推定も別runと下流TOFで確認してから導入する。
+- [ ] **優先：HodoとD5の開始依存関係を修正する。** 2491/2502ではHodo PHC更新中のD5 decodeが鮮度保護で停止した。未修正のため、現在はHodo完了後のD5再開で回復する。詳細はCalibration-Automationの同日追記。
+- [ ] **要確認：2514の広い時間分布。** PHC前から広く、中心を合わせただけで解決済みにしない。主成分の問題として確認する。
+- [ ] **保留：KVC NPEの広い背景。** 下の既存TODOを維持する。PHC入力修正と独立の課題。
+- [ ] **関連確認：BH2 time0のsegment依存。** 個人backup issue #30の道のり・運動量等との切り分けを、offsetの本番反映前に確認する。BTOFを0へ揃えたことだけで下流TOFも正しいとは判断しない。
+
+低統計chの個別最適化は優先度を下げる。16 runの低統計chのfill寄与はBHT約1.67%、BH2約1.37%。ただし裾への寄与が相対的に大きい例があるため、範囲外率は監視する。
+
+物理評価・比較図の正本はanalyzer側：
+
+- `docs/hodo/report/uniquebht_mixing_check_20261117/current_version_evaluation_20261118.md`
+- `docs/hodo/report/uniquebht_mixing_check_20261117/low_statistics_study_20261118.md`
+
+本節の追記では本番コード・較正値を変更していない。研究用スクリプトを正式な較正経路へ組み込んだ状態でもない。
+
 ```
 run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force] [--skip-qa]
 ```
