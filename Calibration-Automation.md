@@ -205,14 +205,14 @@ Slackの親投稿はBlock Kitの見出し・区切り・1レーン1行の一覧�
 元のrun summary CSVを読み取り専用で取り込み、較正の工程別状態・承認対象版を個人用Googleスプレッドシートへ表示する。1run1行で、一覧のメモ・タグ・独自列を保持する。同期は較正の実行・承認・parameter変更を行わない。設定・所有範囲・初回テスト・同時編集の制約は [Run-Ledger](Run-Ledger) を参照。初期版は手動コマンドで、解析の未対応工程は「未連携」と表示する。
 
 
-### Hodo/D5並列の残件（2026-11-18確認）
+### Hodo/D5依存関係の確認・修正（2026-11-18）
 
-現在の `common/lib/calib_lanes.py::d5_ready` は、そのsessionのBcIn/BcOut完了だけを確認し、Hodoの完了は待たない。このためD5の入力HDPHCがdecode中に更新される場合がある。11/17の16 run実行では2491/2502で鮮度チェックにより停止し、Hodo完了後に `./ops.py resume <run> --local` でD5だけ再開して完了した。他の完了laneをやり直す必要はなかった。
+`common/lib/calib_lanes.py::d5_ready` は、そのsessionのBcIn/BcOut完了を確認する。D5Trackingの粒子判定はBHT/BACの生TDCとUSER窓で、Hodoの補正時刻を使わないため、Hodoの完了を一律に待つ必要はない。11/17の16 run実行では、実際には不要なHDPHCの変更まで鮮度チェック対象になり、2491/2502のD5が停止していた。両runはD5だけ再開して完了した。
 
-- [ ] 同じsessionにHodoが含まれる場合はHodo完了も待つなど、実際に読む較正入力の更新とD5開始を整合させる。
-- [ ] DC-only/D5-onlyの既存経路、Hodoがheld/stoppedの場合、別プロセスでHodoを走らせる場合を分けて確認する。
-- [ ] 入力鮮度チェックは残す。停止を避けるために古いROOTをfitする変更は行わない。
+- [x] D5Trackingの入力監視をUSER/DCGEO/DCTDC/DCDRFT/D5MTXへ限定。decode中のhash監視と、pos fit前のmtime監視の両方で不要なHDPRM/HDPHC依存を除いた。
+- [x] USER・DCGEO・D5行列等の変更時は引き続き再decodeを要求し、Hodoの通常ガードと混在runlistのHodo監視も維持する。関連22テストを確認。
+- [x] 私有D5TrackingでHDPHCのp2を20 ns変えた2,000 eventの比較は、全40 branchと5,173 histが完全一致。メタデータ内の設定値は異なるため、比較対象を物理出力と区別した。
 
-これは未実装の運用改善。コードを変えていないため、上の並列動作の説明は現在も有効。
+BcIn/BcOut完了待ち、ref→D5通常/基準decode→pos→必要時BcIn再較正というD5内の順序は変更していない。Hodoとの並列性を維持する修正であり、鮮度チェック自体を無効化していない。未知のバイナリは従来の広い監視を維持する。将来D5Trackingへ補正Hodoを使う処理を追加する場合は依存キーも更新する。
 
 今回の私有batchの `status.json` / `exit.json` は初回試行の終了値を保持する。別tmuxでresumeした2491/2502を含めた最終完了は、recoveryのrc0と各laneの最新状態を合わせて確認する。初回exit1を消して失敗履歴を隠さない。

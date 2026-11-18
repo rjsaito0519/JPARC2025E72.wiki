@@ -11,8 +11,8 @@ UNIQUEBHTは673e713で実装済み。Git既定0、ユーザーのローカル試
 ### 次に行うこと
 
 - [ ] **優先：PHC共有・fallbackを本番へ実装する。** 係数の単純平均による偏りと、大統計chのfit不安定時の上書きを区別して対処する。BHTの共有形状＋offsetは有望。BH2の一律形状共有は幅が悪化したため、そのまま流用しない。offset同時推定も別runと下流TOFで確認してから導入する。
-- [ ] **優先：HodoとD5の開始依存関係を修正する。** 2491/2502ではHodo PHC更新中のD5 decodeが鮮度保護で停止した。未修正のため、現在はHodo完了後のD5再開で回復する。詳細はCalibration-Automationの同日追記。
-- [ ] **要確認：2514の広い時間分布。** PHC前から広く、中心を合わせただけで解決済みにしない。主成分の問題として確認する。
+- [x] **D5の不要なHodo依存チェックを修正（2026-11-18）。** D5TrackingはHDPRM/HDPHCを演算に使わない。Hodoを一律に待つ変更はせず、D5の実入力だけをdecode中・fit前の鮮度チェック対象にした。BcIn/BcOut完了待ちとD5内部の順序は維持。詳細はCalibration-Automationの同日追記。
+- [ ] **2514の共通時刻変動を確認。** 同eventのBHT28/29は各約0.93 nsに対し差は約0.20 ns、相関約0.96。ch固有の幅ではなく共通成分が支配的。D5運動量の単純補正でも改善しない。共通時刻基準・ビーム条件の原因は未特定で、PHC係数で無理に吸収しない。
 - [ ] **保留：KVC NPEの広い背景。** 下の既存TODOを維持する。PHC入力修正と独立の課題。
 - [ ] **関連確認：BH2 time0のsegment依存。** 個人backup issue #30の道のり・運動量等との切り分けを、offsetの本番反映前に確認する。BTOFを0へ揃えたことだけで下流TOFも正しいとは判断しない。
 
@@ -413,3 +413,10 @@ BH2自身のhit選別・組合せ・重みは従来どおり。BH2をTime0の1hi
 既存設定では従来動作を維持し、任意設定で明示的に有効化した場合だけBHTの選別を適用する。hist追加、reader切替、必須の外部pair mapは導入しない。CVC/FTOF・T0_TimeOffset・通常QA・TTreeは保つ。
 
 現行UNIQUEBHTをPHC固定で保存済み6 runに適用して入力混入を検証した。同じBHT segmentの異なる時間entryがfit用TH2へ混ざる組はU/D 7,003/7,037→0/0、較正対象eventは440,536→440,530（減少約0.00136%）。通常hit窓内の実際の多重hitもnative再decodeで非採用を確認した。BH2が複数ある組合せは従来どおり残す。PHC再fit・品質改善は未検証。Gitの既定はUNIQUEBHT=0、ユーザーのローカル試用は1。詳細はanalyzer docs/change_requests/done/hodo_phc_multihit_amplitude.md。現行条件の図は docs/hodo/report/uniquebht_mixing_check_20261117/uniquebht_mixing_check_20261117.pdf。
+
+
+### 共有補正の表し方（2026-11-18 study）
+
+平均係数を作る代わりに、使えるchのデータから共有形状を直接fitし、振幅1で補正を0に規格化してch別の一定offsetを分ける方法が候補。Type1の既存p0/p1/p2で表せるので、新しい必須histやparam形式は不要。BHTで有望な一方、BH2の一律共有は幅を悪くするため、既存の有効な個別補正を優先する。これはまだ本番未反映。
+
+既存issue30の今回の照合では、古いstudy ROOTは既に暫定BH2補正を含むことをembedded HDPRMから確認した。補正済みデータの平坦さを原因解明の証拠にしない。単hit BH2の保存trackに限り、元のtime0係数へ戻した残差のsegment依存も再構成した。元係数での再decodeと飛行距離仮説の検証は未実施で、issueは未解決。
