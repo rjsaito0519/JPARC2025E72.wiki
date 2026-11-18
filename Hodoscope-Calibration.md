@@ -515,3 +515,7 @@ Slack側の範囲読取と保存処理を、通常のliteral辞書として扱�
 自動提案・確認済み状態の保存は実行用JSONだけを更新し、phc_conf.pyは変更しない。実ファイルの39指定は読み取りだけでPythonのliteral定義と一致し、内容不変を確認した。30テスト成功。本番のphc_conf.pyにあるユーザーの未commit編集はそのまま保持した。
 
 これは既存設定の扱いを堅くした第一段階。新しい共有曲線fitと、そのための自動提案を一時採用する新UIはまだ実装していない。
+
+## KEKCCのlocal実行用SSH鍵
+
+analyzerの新版runmanagerでは `--local` も実行ノードへのSSHを使う。開始前に、起動ホスト（今回cw05）で `~/local/bin/rmssh-start` を実行してpersistent ssh-agentの鍵を有効にする。鍵が期限切れの場合も同じ手順で更新する。`--auto` は較正の承認操作を省く指定であり、OSのSSH認証は別途必要になる。非対話batchを鍵が無いまま開始すると、decode前の `rmssh-start` で認証待ちになる。
