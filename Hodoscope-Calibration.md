@@ -42,6 +42,7 @@ run2520の私有設定20,000 raw eventでは、中心0.461→0.027 ns、half68 0
 - 統合PDFに共有補正の概要と曲線を追加する。BH2の基準segmentと定数を表示し、生データへのfit曲線と適用曲線を区別する。従来の個別fitページも続く。
 - `results/calib/runXXXXX/phc_shared_<Pi|K>.json`に入力ROOT/fitのtoken、設定元、源ch、side別shape、対象chのoffset推定と縮約、未解決理由、書込済みparamのhashを保存する。
 - round snapshotに共有記録とhashを封印し、採用時にparamと一緒に照合・復元する。QA manifestにも同じ実行の記録を含める。
+- BH2の基準に使える両sideが揃わない低統計ケースでは、BH2全体を従来値に保ってBHTの更新を続ける。BH2を「未解決・基準不足で前回値保持」と記録・表示する。片側しか成立していないfitで基準時刻を動かさない。無補正のType0から始める場合は、native analyzerと同じ補正量0を基準として扱う。
 - 共有fitは既存TH2の0.6–1.4 MIP域で源ch別の定数を持つHuber fit。源は最低2ch、各300 fills以上・6振幅bin以上を要求する。統計はfill数であり独立event数とは同一視しない。境界・識別不能は未解決として保持する。
 
 ```
