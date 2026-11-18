@@ -80,3 +80,9 @@ BcIn/BcOutの `create_runlist` は、run別DCGEOが無ければexampleから一�
 古いconfがDCGEOのexampleを参照したまま反復した場合、run別ファイルへ補正を書いてもdecodeに反映されず、同じ補正が繰り返される。原因を直して再試行する際は、現在のパラメータ・状態・履歴を退避し、runlist/confを再生成する。改善停止の履歴は退避してから数え直す。CHECKを単にcontinueして次へ進めない。
 
 residual採用時は入力ROOTの各面のヒスト範囲も確認する。非有限値、0以下の幅、ヒスト範囲外の中心、ヒスト全幅より大きい幅はCHECKとし、Ofsへ書かない。入力ヒストが確認できない場合も止める。Fit中心が範囲外へ飛んだ結果が有限値であるだけで採用されることを防ぐ。収束の10 µm基準は変更しない。
+
+## residualのFit失敗を更新に使わない
+
+2026-11-19より、2段のGaussian Fitの戻り値を検査し、各plane/sideの結果をROOT treeの `residual_fit_status` に保存する。主Fitが成功したstatus 0/4000のみを許可し、空ヒスト・無効な範囲・非有限値・非正の幅・自由度不足も無効とする。失敗時のmean/sigmaはNaNとし、Pythonは有限の値が残っていても失敗statusなら全体をCHECKとしてOfs更新を止める。古いROOTにstatusが無い場合は従来のfinite・幅・ヒスト範囲検査を使う。
+
+正常なFitの手順、U1a相対補正、収束基準は変更しない。固定seedの20万件Gaussianでは修正前後のmean/sigma/errorが完全一致し、呼出し回数制限でstatus=4を発生させた場合は有限の失敗値を採用しないことを確認した。

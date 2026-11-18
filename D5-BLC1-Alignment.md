@@ -62,3 +62,11 @@ UserParam に `D5WireResiExclusive 0` を入れると D5 の decode が約 3 倍
 各 D5 周回で `pos_review` に加えて `plane_resi_qa` を投稿する。先頭のレイヤー別図は BLC1a/b・BLC2a/b の chamber residual、D5 residual、exclusive pull（横軸 layer、縦軸 residual [mm] / pull、平均の profile を重ねる）。続いて面別分布・位置依存・D5Track QA を確認する。今回の位置補正を適用する前の入力で作成し、投稿に周回番号を表示する。補正後の変化は次の D5 decode の QA と比較する。
 
 QA の必須ヒスト（各 chamber の8レイヤー、D5Fit / D5Excl / D5Pull）が欠落または空の場合も、不完全なPDFを正常扱いせず EXIT_CHECK にする。
+
+## 位置測定のFit成否
+
+2026-11-19より、`fit_core` は各反復のROOT statusと数値・自由度を確認する。低統計や失敗ではmean/error/sigmaをNaNのまま返し、0に置き換えない。`d5_pos_review` の数値テキストには `position_fit_ok` と各coreの `*_fit_status` / `*_fit_ok` を追加する。
+
+位置更新にはdy_a・dy_b・ddxuの3つが有効で、行列の感度k_sと推定sも有限であることを要求する。情報表示用のx・dy・dvの失敗だけでは位置更新を止めない。Pythonは新しい成否情報が一部だけ欠けた場合も更新を拒否する。旧テキストは従来の有限値・正の誤差検査で読む。BLC2固定、BLC1のOfs補正式、tolは変更しない。
+
+実データrun2520では、追加した成否行以外の全既存出力が修正前後で完全一致した。検証結果はサーバーの `/group/had/sks/Users/sryuta/tmp/calib_fit_status_20261119/` に保存してある。
