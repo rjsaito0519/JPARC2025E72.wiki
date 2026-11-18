@@ -1,5 +1,23 @@
 # Hodoscope の較正（`run_hodo.py`）
 
+
+### PHC候補の全体TOF評価 v2（2026-11-18）
+
+新しく開始するPHC seriesは、低統計chの幅を同じ重みで中央値化する代わりに、初回評価で有効だったsegmentの既存U側TH2を合算した全体TOFを使う。主指標はBHTのhalf68（q84−q16の半分）、FTOFではBHT/CVCそれぞれのhalf68の平均。BH2は同じpairの二重加算を避けて主スコアへ足さず、品質の照合対象には残す。hist/branch名・既存USER窓・BH2の複数hitの扱いは変更しない。
+
+- 初回更新前に、event・未補正時刻・hit segmentのsignature、全fill数、ADC軸外数、補正時刻の非有限hitを保存する。全ラウンドで同じ生hit・未補正時刻・fill数を要求し、新しいNaN/Infは1件でも自動採用から外す。回復した別hitで相殺しない。
+- 比較するsegmentを固定し、欠損・空になったsegmentを黙って除外しない。初回から評価不能だった副検出器は「評価に使えるデータなし」と記録し、hit整合性の検査は残す。主検出器が評価不能なら自動採用しない。
+- TOF軸外への増加は各hist・検出器合計で最大1 fillまたは全fillの0.1%まで。ADC領域の件数は不変とする。小さな移動を許しても、生hitの消失を許す意味にはならない。
+- 中心・裾・TOF軸外は、最初の更新後だけでなく更新前の分布とも照合する。|TOF|>1.5 nsの裾増加は最大1 fill相当または0.1 percentage pointまで。|中心|の増加はmax(0.02 ns, 3×half68/√Nevent)まで。これは暫定的で保守的な運用基準であり、正式な信頼区間・物理の採用cutではない。
+- quantileと裾は既存のTOF bin内を一様として補間する。under/overflowを残し、ADCの全binを合算する。独立eventへ重みを揃えたunbinned studyの数値と同じではない。Slackとsummaryに中心・幅・裾、許容内の軸外移動、除外理由を表示する。
+
+既存のversion 1 journalをresume/採用する場合は旧スコアを保持する。同じseriesの途中で指標や許容値を変えない。v2を使うには新しいseriesを開始する。手動のround番号指定には品質警告を出す。autoで採用できる候補が一つもない場合、QAを作ってCHECKへ止まり、完了・採用済みとは表示しない。これはユーザー承認の省略とは別の品質保護で、他runへ不正な値を採用する処理ではない。
+
+17ケース（従来のbeam16 run＋CVC/FTOF2589）で、私有パラメータによる4回のnative反復を実行。新PHCのfit用20k rawと次の評価用20k rawを分けた。元のADC/T0/既存PHCは以前の較正に由来し、全較正を完全独立に学習した試験ではない。更新前との保護を含めると2491/2494/2504/2509/2527は裾等の変化で要確認。2514は低運動量πに対するBAC陽性条件が合わないため、analyzerの明示的なrun別PID切替とHDPRM→T0→PHCのやり直しが必要。今回の検証結果を本番runの較正値へ一括コピーしない。
+
+再現資料: `/group/had/sks/Users/sryuta/tmp/beam_batch_uniquebht_20261117/phc_closed_loop_20261118/`。物理的な結論・比較図はanalyzer `docs/hodo/report/uniquebht_mixing_check_20261117/low_statistics_study_20261118.md` と `closed_loop_validation_20261118.pdf`。旧節の「未実装」「採用指標を変えない」は当時の記録であり、このv2と共有fallbackの実装前を指す。
+
+
 ## 現状と残件（2026-11-18 最終確認）
 
 11/17開始のbeam-table 16 runは、2491/2502のD5だけ再開した分を含め、Hodo/BcOut/BcIn/D5の全64 laneがdone/rc0。PHC採用後の再decode照合も全16 runで一致した。計算の完了と全chの品質保証は区別する。
