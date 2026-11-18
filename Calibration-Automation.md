@@ -216,3 +216,12 @@ Slackの親投稿はBlock Kitの見出し・区切り・1レーン1行の一覧�
 BcIn/BcOut完了待ち、ref→D5通常/基準decode→pos→必要時BcIn再較正というD5内の順序は変更していない。Hodoとの並列性を維持する修正であり、鮮度チェック自体を無効化していない。未知のバイナリは従来の広い監視を維持する。将来D5Trackingへ補正Hodoを使う処理を追加する場合は依存キーも更新する。
 
 今回の私有batchの `status.json` / `exit.json` は初回試行の終了値を保持する。別tmuxでresumeした2491/2502を含めた最終完了は、recoveryのrc0と各laneの最新状態を合わせて確認する。初回exit1を消して失敗履歴を隠さない。
+
+
+### PHC再試行・承認待ちの整合性（2026-11-18）
+
+新しいPHC seriesでは更新前の値も退避する。初回PHCを再試行する場合、dispatcherは同じstepの再試行であることを子処理へ渡し、最初に保存した値へ戻してからfitする。途中値で初期値を上書きしない。明示的なrestartとは区別する。
+
+hold履歴を保存してから承認待ち状態を公開する。状態だけを先に見て操作してしまう競合を避ける。復元時は校正値の変更より先に採用後検証をpendingにし、途中失敗を以前の検証済み表示で隠さない。
+
+ADC/TDC/USERや生hitがPHC seriesの途中で変わった場合、fit前でCHECKにする。明示した粒子/BAC条件との不一致もfit前に止め、古いQAをその停止の根拠として貼り直さない。詳細と採用/更新前維持の区別は[Hodoscope-Calibration](Hodoscope-Calibration)。
