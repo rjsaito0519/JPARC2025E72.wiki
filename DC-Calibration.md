@@ -86,3 +86,11 @@ residual採用時は入力ROOTの各面のヒスト範囲も確認する。非�
 2026-11-19より、2段のGaussian Fitの戻り値を検査し、各plane/sideの結果をROOT treeの `residual_fit_status` に保存する。主Fitが成功したstatus 0/4000のみを許可し、空ヒスト・無効な範囲・非有限値・非正の幅・自由度不足も無効とする。失敗時のmean/sigmaはNaNとし、Pythonは有限の値が残っていても失敗statusなら全体をCHECKとしてOfs更新を止める。古いROOTにstatusが無い場合は従来のfinite・幅・ヒスト範囲検査を使う。
 
 正常なFitの手順、U1a相対補正、収束基準は変更しない。固定seedの20万件Gaussianでは修正前後のmean/sigma/errorが完全一致し、呼出し回数制限でstatus=4を発生させた場合は有限の失敗値を採用しないことを確認した。
+
+## 独立比較による追加X-T補正（2026-11-19）
+
+run2520 PiのBcOutでは、通常較正後に残るdrift length依存を私有環境で調べ、BLC2のwire半面graphだけを追加補正する候補を検証した。通常の較正チェーンに新しい必須段は増やしていない。run2491 Kでは改善が採用基準に届かず、従来mapを維持する。
+
+追加補正の根拠と比較図は、analyzer `docs/beam/report/d5_calibration/d5_calibration.pdf` の第2.4節。入力・候補選択・独立評価・hashと退避先はサーバーの `/group/had/sks/Users/sryuta/tmp/bcout_xt_study_20261119/` にある。最終判断は同ディレクトリの `final_review.json`。現状はtrack候補比較の不安定性が見つかったため不採用で、本番mapとROOTは従来値のまま維持している。共有analyzerの修正・全件再評価後に再検討する。
+
+通常の `drift` を再実行すると、`BLC_DRFT` が累積時間分布から作ったmapでDCDRFTを上書きする。この追加補正を自動で保持・再適用する動作はない。再採用する場合は、新しいmapと入力で独立比較をやり直す。DCDRFTを変えた後はBcOutとD5を再decodeし、残差とpullを確認する。今回のstudyではDCGEOとDCTDCを変えていない。将来反映する際の再較正は、再decode後のQAで判断する。
