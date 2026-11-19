@@ -19,13 +19,13 @@ Slackの採用後QAに、採った候補の検出器別の中心・幅・裾と�
 
 ### 粒子選別の事前確認とrun2514
 
-`calibration/config/beam_pid_requirements.yml` に、運用者が指定したrun/粒子ごとのBAC条件を明示する。現時点は2514のPiだけBAC veto。ROOTのbeam_flagと生BAC TDCを、実際のUSERのBAC_TDC窓で照合する。PIDや時間窓をこの設定から書き換えず、運動量やrun番号から選別を自動推測しない。
+`calibration/config/beam_pid_requirements.yml` に、運用者が指定したrun/粒子ごとのBAC条件を明示する。明示的なPID条件が必要なrunにのみ使用する。2514については共通PID変更の依頼を取消し、下記のAll入力へ切り替えるため、このBAC veto要件は撤回した。ROOTのbeam_flagと生BAC TDCを、実際のUSERのBAC_TDC窓で照合する。PIDや時間窓をこの設定から書き換えず、運動量やrun番号から選別を自動推測しない。
 
-指定と合わない場合はADC/T0/PHC fit前でCHECKにする。古いQAをその停止の判断資料として貼り直さない。現行2514 ROOTではPiタグ6,249 event全てがBAC hitありで、veto指定と矛盾することを検出した。analyzer側にrun別の明示切替を実装したあと、新しくdecodeし、HDPRM→T0→PHCを新seriesで実行する必要がある。myanalysisはanalyzerのPIDを自動修正しない。
+指定と合わない場合はADC/T0/PHC fit前でCHECKにする。古いQAをその停止の判断資料として貼り直さない。現行2514 ROOTではPiタグ6,249 event全てがBAC hitありで、veto指定と矛盾することを検出した。これは旧Piタグを入力とした診断結果。現在の2514は、analyzerの共通PIDを変更せず既存Allヒストを読み、HDPRM→T0→PHCを新seriesで実行する。myanalysisはanalyzerのPIDを自動修正しない。
 
 ### 検証結果と今回の範囲
 
-私有係数の17ケースでは、10ケースが更新を採用、6ケースが更新前を維持し、2514はPID修正待ち。2514以外16ケースすべてでsnapshot復元後の実native decodeが保存評価と一致した。旧「要確認5 run」は、2491/2494/2527が更新前維持、2504/2509が小さな裾変化を明記して更新採用となった。2512は更新前維持により不要な中心移動を避けた。
+私有係数の17ケースでは、10ケースが更新を採用、6ケースが更新前を維持し、当時2514はPID不整合で除外した（現在はrun別All入力で対応）。2514以外16ケースすべてでsnapshot復元後の実native decodeが保存評価と一致した。旧「要確認5 run」は、2491/2494/2527が更新前維持、2504/2509が小さな裾変化を明記して更新採用となった。2512は更新前維持により不要な中心移動を避けた。
 
 さらに2491/2504/2512/2520/2527の5 runで、候補選択に使っていない後続20k rawを確認した。全5ケースで同じpair集合・新しい非有限値なし・品質ガード通過。2520はhalf68 0.253→0.214 ns、中心+0.450→−0.003 ns。古いADC/T0/PHCは以前の較正に由来するため、全段階を完全独立に学習した試験ではない。
 
@@ -46,7 +46,7 @@ HTOF用の共有補正、HTOFの絶対time0に関わるbackup issue30、KVC NPE�
 
 既存のversion 1 journalをresume/採用する場合は旧スコアを保持する。同じseriesの途中で指標や許容値を変えない。v2を使うには新しいseriesを開始する。手動のround番号指定には品質警告を出す。autoで採用できる候補が一つもない場合、QAを作ってCHECKへ止まり、完了・採用済みとは表示しない。これはユーザー承認の省略とは別の品質保護で、他runへ不正な値を採用する処理ではない。
 
-17ケース（従来のbeam16 run＋CVC/FTOF2589）で、私有パラメータによる4回のnative反復を実行。新PHCのfit用20k rawと次の評価用20k rawを分けた。元のADC/T0/既存PHCは以前の較正に由来し、全較正を完全独立に学習した試験ではない。更新前との保護を含めると2491/2494/2504/2509/2527は裾等の変化で要確認。2514は低運動量πに対するBAC陽性条件が合わないため、analyzerの明示的なrun別PID切替とHDPRM→T0→PHCのやり直しが必要。今回の検証結果を本番runの較正値へ一括コピーしない。
+17ケース（従来のbeam16 run＋CVC/FTOF2589）で、私有パラメータによる4回のnative反復を実行。新PHCのfit用20k rawと次の評価用20k rawを分けた。元のADC/T0/既存PHCは以前の較正に由来し、全較正を完全独立に学習した試験ではない。更新前との保護を含めると2491/2494/2504/2509/2527は裾等の変化で要確認。2514は旧PiタグのBAC陽性条件が低運動量π専用runの意図に合わず、この試験から除外した。現在は共通PIDを変更せず、myanalysisのAll入力でHDPRM→T0→PHCをやり直す方針。今回の検証結果を本番runの較正値へ一括コピーしない。
 
 再現資料: `/group/had/sks/Users/sryuta/tmp/beam_batch_uniquebht_20261117/phc_closed_loop_20261118/`。物理的な結論・比較図はanalyzer `docs/hodo/report/uniquebht_mixing_check_20261117/low_statistics_study_20261118.md` と `closed_loop_validation_20261118.pdf`。旧節の「未実装」「採用指標を変えない」は当時の記録であり、このv2と共有fallbackの実装前を指す。
 
@@ -70,7 +70,7 @@ run2520の私有設定20,000 raw eventでは、中心0.461→0.027 ns、half68 0
 - [x] **PHC共有fallback・基準時刻固定・Slack表示を実装し私有decodeで確認（2026-11-18）。** BHT/BH2/CVC、手動範囲優先、今回だけの自動案採用、共有/予測のみ/未解決の表示、QA曲線、round記録のhash照合まで実装した。
 - [ ] **将来の拡張：HTOF用の入力adapter。** 現在のHTOF較正方式を保持する。異なる参照時刻・分布へBTOF/FTOF入力をそのまま流用しない。
 - [x] **D5の不要なHodo依存チェックを修正（2026-11-18）。** D5TrackingはHDPRM/HDPHCを演算に使わない。Hodoを一律に待つ変更はせず、D5の実入力だけをdecode中・fit前の鮮度チェック対象にした。BcIn/BcOut完了待ちとD5内部の順序は維持。詳細はCalibration-Automationの同日追記。
-- [ ] **2514の共通時刻変動を確認。** 同eventのBHT28/29は各約0.93 nsに対し差は約0.20 ns、相関約0.96。ch固有の幅ではなく共通成分が支配的。D5運動量の単純補正でも改善しない。共通時刻基準・ビーム条件の原因は未特定で、PHC係数で無理に吸収しない。
+- [ ] **2514のAll主ピークを較正後に確認。** 以下の数値は旧Piタグ集団の診断であり、All主ピークの品質とは区別する。 同eventのBHT28/29は各約0.93 nsに対し差は約0.20 ns、相関約0.96。ch固有の幅ではなく共通成分が支配的。D5運動量の単純補正でも改善しない。共通時刻基準・ビーム条件の原因は未特定で、PHC係数で無理に吸収しない。
 - [ ] **保留：KVC NPEの広い背景。** 下の既存TODOを維持する。PHC入力修正と独立の課題。
 - [ ] **関連確認：BH2 time0のsegment依存。** 個人backup issue #30の道のり・運動量等との切り分けを、offsetの本番反映前に確認する。BTOFを0へ揃えたことだけで下流TOFも正しいとは判断しない。
 
@@ -525,3 +525,17 @@ analyzerの新版runmanagerでは `--local` も実行ノードへのSSHを使う
 PHC v3はADC/T0・USER・CMAP・DIGIT・UNPACKとraw hit集団を固定して比較する。runmanagerが毎decode生成するUNPACKのschema参照については、`runmanager/tmp/tmp*/` の一時ディレクトリ名だけを正規化する。XMLの制御値、参照先のファイル名・それ以外のパス、元のschema内容は比較対象に残す。schemaが読めなければ検証を省略しない。
 
 フィンガープリント方式を変更する前のv3系列はそのまま継ぎ足さず、履歴とパラメータを退避して新系列で測り直す。ADC/T0が完了済みならその値を保ち、PHC初期snapshotを戻してPHCだけを再実行できる。入力変更で止まった場合は、理由に表示するparameter名・detector名を確認する。変更検知をcontinueで迂回しない。
+
+## run別のAll入力とπ用パラメータ
+
+`calibration/config/hodo_input_selection.yml` は入力ヒストの選別を指定する。2514/Piの `histograms: All` は、既存の無suffixヒストを読み、既存の `HodoParam_run02514_Pi` / `HodoPHCParam_run02514_Pi` へ保存する指定。Piは較正パラメータの参照粒子であり、入力がPiタグで選別済みという意味ではない。登録のないrunとKは従来どおり。analyzerのPID、ROOT branch名、元のAll/Pi/Kヒストは変更しない。
+
+`peak_window_ns` は補正後BTOFの主ピーク評価範囲（BHT/BH2、FTOF時はCVC）を固定する。全profile・全fill数・裾・軸外・raw hit signature・新しい非有限時刻も引き続き監査する。主ピーク内の件数が許容幅以上に失われた候補は自動採用しない。範囲を狭めたり、別の山へ移して幅だけを良く見せる比較は不可。
+
+raw PHC Fitの範囲は時刻の符号・参照が異なるため、`fit_time_windows_ns` にBHT/BH2/T1等ごとに指定する。All ADC/T0後の分布で主ピークを確認してから設定し、比較系列の途中で変更しない。未指定の検出器がある場合はPHC Fit前に停止する。通常のrunへこの範囲を適用しない。
+
+All FitのROOT出力には入力選別と出力粒子を記録する。All設定で旧Pi Fit結果を流用しようとすると、ファイル名が一致していても書込前に停止する。QA bookの表紙とSlackには「入力All（PID選別なし）/ 出力Pi」、Webの一覧と調整画面にもAll入力を表示する。Webのヒスト・preview・Write後の再実行は同じ入力選別を使い、旧入力で保存したFitは読み替えない。
+
+AllのT0は `t0_fit_window_ns` でraw `T0_seg*_TimeOffset` の対象ピーク探索範囲を指定する。2514ではADC後の分布から `[0, 3] ns` とし、その範囲の局所ピークへGaussianを初期化する。100 fills以上のチャンネルでは選んだFitの失敗を更新へ流さず停止する。Webの明示設定があればそちらを優先する。低統計の従来の平均値による推定は残り、成功したGaussianと同一視しない。
+
+2514の別の山をπ・μ等と同定したわけではない。π専用beamという運転情報をもとに較正対象ピークを明示し、他の山を含む全分布もQAに残す。run02514のAll T0初回実行は終了コード0でも一部にFit失敗・混合ピークを含んだため、主ピーク指定を追加して再実行する。通常2491/KのT0は修正前後で全出力branchの値が一致した。
