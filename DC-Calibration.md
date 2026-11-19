@@ -91,6 +91,6 @@ residual採用時は入力ROOTの各面のヒスト範囲も確認する。非�
 
 run2520 PiのBcOutでは、通常較正後に残るdrift length依存を私有環境で調べ、BLC2のwire半面graphだけを追加補正する候補を検証した。通常の較正チェーンに新しい必須段は増やしていない。run2491 Kでは改善が採用基準に届かず、従来mapを維持する。
 
-追加補正の根拠と比較図は、analyzer `docs/beam/report/d5_calibration/d5_calibration.pdf` の第2.4節、候補順位の全件比較とBLC1/BLC2の対照は第2.5節、追加依頼run2504の検証は第2.6節。入力・候補選択・独立評価・hashと退避先はサーバーの `/group/had/sks/Users/sryuta/tmp/bcout_xt_study_20261119/` にある。最終判断は同ディレクトリの `final_review.json`。現状はtrack候補比較の不安定性が見つかったため不採用で、本番mapとROOTは従来値のまま維持している。共有analyzerの修正・全件再評価後に再検討する。
+追加補正の根拠と比較図は、analyzer `docs/beam/report/d5_calibration/d5_calibration.pdf` の第2.4節、候補順位の全件比較とBLC1/BLC2の対照は第2.5節、追加依頼run2504の検証は第2.6節。較正手順と飛跡選択の関係は第2.7節（図解）から読める。全体の流れ、実測hitの表示、維持する処理と検討中の処理を分けて説明している。入力・候補選択・独立評価・hashと退避先はサーバーの `/group/had/sks/Users/sryuta/tmp/bcout_xt_study_20261119/` にある。最終判断は同ディレクトリの `final_review.json`。現状はtrack候補比較の不安定性が見つかったため不採用で、本番mapとROOTは従来値のまま維持している。共有analyzerの修正・全件再評価後に再検討する。
 
 通常の `drift` を再実行すると、`BLC_DRFT` が累積時間分布から作ったmapでDCDRFTを上書きする。この追加補正を自動で保持・再適用する動作はない。再採用する場合は、新しいmapと入力で独立比較をやり直す。DCDRFTを変えた後はBcOutとD5を再decodeし、残差とpullを確認する。今回のstudyではDCGEOとDCTDCを変えていない。将来反映する際の再較正は、再decode後のQAで判断する。
