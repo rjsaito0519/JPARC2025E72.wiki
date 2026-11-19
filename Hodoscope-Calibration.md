@@ -519,3 +519,9 @@ Slack側の範囲読取と保存処理を、通常のliteral辞書として扱�
 ## KEKCCのlocal実行用SSH鍵
 
 analyzerの新版runmanagerでは `--local` も実行ノードへのSSHを使う。開始前に、起動ホスト（今回cw05）で `~/local/bin/rmssh-start` を実行してpersistent ssh-agentの鍵を有効にする。鍵が期限切れの場合も同じ手順で更新する。`--auto` は較正の承認操作を省く指定であり、OSのSSH認証は別途必要になる。非対話batchを鍵が無いまま開始すると、decode前の `rmssh-start` で認証待ちになる。
+
+## PHC反復時のUNPACK比較
+
+PHC v3はADC/T0・USER・CMAP・DIGIT・UNPACKとraw hit集団を固定して比較する。runmanagerが毎decode生成するUNPACKのschema参照については、`runmanager/tmp/tmp*/` の一時ディレクトリ名だけを正規化する。XMLの制御値、参照先のファイル名・それ以外のパス、元のschema内容は比較対象に残す。schemaが読めなければ検証を省略しない。
+
+フィンガープリント方式を変更する前のv3系列はそのまま継ぎ足さず、履歴とパラメータを退避して新系列で測り直す。ADC/T0が完了済みならその値を保ち、PHC初期snapshotを戻してPHCだけを再実行できる。入力変更で止まった場合は、理由に表示するparameter名・detector名を確認する。変更検知をcontinueで迂回しない。
