@@ -63,7 +63,8 @@ python calibration/scripts/sync_run_ledger.py --write
 - run番号とタイトルのセルは同じ用途の色でつなげる：Physicsは薄紫、較正は淡い青緑、その他は白（色なし）、不明は灰。`用途` と `分類根拠` の列も表示する。メモ・タグへ色を延長しない。
 - 明示的なPhysics Run/E72PhysicsはPhysics。pedestal/calibration/beam through/FTOFは較正。cosmic/junk/dummyはその他。
 - 単純なBeam/KBeam triggerがrun番号の欠番なくPhysicsの直前に連続している場合も較正候補として分類する。複合トリガー・Beam checkだけの記載・調整/scan/study・離れたrunは推測で較正にしない。用途分類はデータ品質の保証ではない。
-- 明示的なbeam tune/tuning、threshold scan、trigger timing adjustment、DAQ test/checkはその他。Physics Runや明示的なcalibration/FTOF等を優先し、Beam checkだけの記載や前後関係を確認していない単純Beam triggerは不明のまま残す。\n- 検出器OFFは一律junkにしない。本人が確認したrunのみ個人設定の `junk_runs` に追加する。未確認のOFF記載は不明とする。
+- 明示的なbeam tune/tuning、threshold scan、trigger timing adjustment、DAQ test/checkはその他。Physics Runや明示的なcalibration/FTOF等を優先し、Beam checkだけの記載や前後関係を確認していない単純Beam triggerは不明のまま残す。
+- 検出器OFFは一律junkにしない。本人が確認したrunのみ個人設定の `junk_runs` に追加する。未確認のOFF記載は不明とする。
 - 旧表には不足する用途列を末尾へ追加する。独自列・メモ・タグは移動も上書きもしない。
 - タイトルは幅560pxで折り返し、上揃え。状態列も折り返す。表示設定の初回反映時は行の高さを内容に合わせる。
 - 条件付き書式の独自マーカーを持つルールだけ更新する。本人が作った他のルールは削除しない。同期中の構造編集は後述の制約に従う。
