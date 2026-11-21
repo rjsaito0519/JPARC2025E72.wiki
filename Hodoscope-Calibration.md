@@ -549,3 +549,13 @@ AllのT0は `t0_fit_window_ns` でraw `T0_seg*_TimeOffset` の対象ピーク探
 2514の別の山をπ・μ等と同定したわけではない。π専用beamという運転情報をもとに較正対象ピークを明示し、他の山を含む全分布もQAに残す。run02514のAll T0初回実行は終了コード0でも一部にFit失敗・混合ピークを含んだため、主ピーク指定を追加して再実行する。通常2491/KのT0は修正前後で全出力branchの値が一致した。
 
 2514の対象ピークを指定したT0再実行と新decodeは正常終了。raw PHC Fit範囲をBHT `[-2, 1]`、BH2 `[-0.5, 2]`、T1 `[-2, 0.8] ns` に固定した（補正後BTOF評価範囲とは別）。AllのQAにはnative Fitの拡大図に加えて全軸のT0分布一覧を含め、別の山とflow数も表示する。主要7chのT0 Fit成功、実BHT/BH2 All PHC fit・共有fallback生成を私有出力で確認した。反復・採用後の本番検証結果は別途確認する。
+
+### run02514 PHC反復の現在地（2026-11-21）
+
+既存の最終判定は `retained_initial` で、round 0のPHC定数を保持している。round 1–3の総合幅はround 0の0.41545 nsに対して0.53710、0.51777、0.51085 nsで、いずれも狭くならなかった。各候補はT1の中心移動でも比較不可と判定された。
+
+T1のglobal TOF中央値はround 0の+0.0444 nsから、round 1 +0.1875 ns、round 2 +0.5143 ns、round 3 +0.5000 nsへ移った。ただし、T1の全2,176 fill中1,767（81.2%）がTOF軸外で、half68幅は全roundで算出できない。したがってこの中央値をT1の主ピーク中心と同一視できず、中心移動の判定にはこの統計上の制限がある。
+
+round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補正時刻 `CTime0` からT1の補正平均時刻 `CMeanTime` を引くため、T1分布はBH2側の補正にも影響される。一方、round 1–3のBH2共有PHCモデルは `shape_at_limit` で不成立だった。既存の総合記録だけでは、T1中央値の移動を有効なBH2補正またはT1自身のPHC定数へ帰属できない。
+
+次に再検証する場合は、BH2/T1の個別fitとTOF分布を同じ入力・選択で追い、T1の軸外を含む品質指標を確認する。今回の記録から追加補正を採用しない。根拠は `results/calib/run02514/hdphc_rounds/{comparison.json,adoption_validation.json,journal.jsonl}` と各roundのPHC parameter snapshot.
