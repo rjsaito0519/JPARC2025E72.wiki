@@ -220,6 +220,14 @@ PHC の fit が使えないセグメントには、同じ検出器・同じ側�
 
 `run_hodo.py` は、組の fit の実行ファイルが 1 つでも無ければ、fit を始める前に止まる（`build.sh` でビルドする）。
 
+## HDPRM・T0 の fit status
+
+HDPRM と T0 の値をパラメータへ反映するときは、ROOT の有限値確認に加えて fit 出力の `*_fit_valid` を確認する。Fitを実行しなかった低統計 fallback は、`status=-1` でも `valid=true` かつ `method` が `moments` や `quantile_mean` のように明示されていれば利用できる。失敗・空の入力は `valid=false` とし、値が有限でも現在のパラメータを維持する。
+
+HDPRM の `tree` には TDC・ADC pedestal・MIP（BHTはToT）ごとの status、valid、method がある。T0 の詳細は `t0_fit` tree に保存し、`ch` を使って offset の行と対応させる。BAC/KVC の `adc_ok`・`tdc_ok` は従来の範囲・統計判定を表すため、fit statusとは別に確認する。HTOF の `adc_flag` も診断情報であり、`*_fit_valid` の代わりにはしない。
+
+これらのstatus枝が無い古い ROOT 出力は自動更新に使わず、対応する fit を再実行する。正常 fit の値は従来どおり更新し、無効 fit の値は有限でも書き込まない。
+
 ## 出力
 
 | 何 | 場所 |
