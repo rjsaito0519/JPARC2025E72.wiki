@@ -559,3 +559,26 @@ T1のglobal TOF中央値はround 0の+0.0444 nsから、round 1 +0.1875 ns、rou
 round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補正時刻 `CTime0` からT1の補正平均時刻 `CMeanTime` を引くため、T1分布はBH2側の補正にも影響される。一方、round 1–3のBH2共有PHCモデルは `shape_at_limit` で不成立だった。既存の総合記録だけでは、T1中央値の移動を有効なBH2補正またはT1自身のPHC定数へ帰属できない。
 
 次に再検証する場合は、BH2/T1の個別fitとTOF分布を同じ入力・選択で追い、T1の軸外を含む品質指標を確認する。今回の記録から追加補正を採用しない。根拠は `results/calib/run02514/hdphc_rounds/{comparison.json,adoption_validation.json,journal.jsonl}` と各roundのPHC parameter snapshot.
+
+### HodoグループのHDPRM停止と再実行（2026-11-24）
+
+グループ1（代表run 2168）は、最初の停止原因だった古い `BHT_HDPRM` のfit状態枝不足を解消した。HDPRM/T0/HDPHCで使うHodo実行ファイル13個を現行ソースで再ビルドし、BHT・BH2・BAC・KVC・T1の必要枝を確認した。グループ1は既存の結合Hodo ROOTでfitをやり直し、`update_param.py` の枝不足エラーは出なくなった。
+
+ただしKVCのseg6/seg7でTDC異常が2/8（25%）検出され、パラメータ更新は行われなかった。QA PDFも `results/img/run02168` に書き込めず保存されず、HDPRMは終了コード3で保留中である。`HodoParam_run02168_K` は変更していない。KVCの確認とPDF出力先の復旧が必要。
+
+グループ2（代表run 2177）は再ビルド後のHDPRMを使う再実行がdecode中。完了結果は未確認であり、別途確認する。DC用バイナリ、本番パラメータは変更していない。
+
+古いSlack確認投稿は現在状態と照合し、停止・再実行済みのボタンを無効化した。4件のBcIn最終承認待ちは承認journalとSlack操作記録に承認実績がなく、承認済みには変更していない。QA内容のhashが変わった3件は最新の確認依頼を作り直したが、常駐botが旧コードの間は誤操作を避けるためボタンを一時無効にした。cw05のbot再起動後、status botが最新hashのボタンを再掲する。run2168はQA PDF更新失敗があるため承認を保留し、操作ボタンを無効化した。
+
+一時物の棚卸しでは、2026-11-23の旧 `/group/had/sks/Users/sryuta/tmp/calib_2168_2180`（195 KiB）だけを削除した。新しい `/group/had/sks/Users/sryuta/tmp/calib_2168_2180_physics`（215 KiB）と共有 `runmanager_local` は、最近の実行または稼働中の可能性があるため保持した。
+
+
+### 現状追記（2026-11-24）
+
+グループ1（代表run 2168）とグループ2（代表run 2177）のHDPRM QAを、既存の結合Hodo ROOTから再生成した。5検出器それぞれのPDFと結合PDFが作られ、Slackへの投稿も確認した。QA manifestはそれぞれ `20261123T174249Z_9659815b` と `20261123T174422Z_a973e444` に記録されている。
+
+このときは `--debug` を使ったため、終了コード4はdebug実行の結果であり、通常の較正段を完了した意味ではない。両方のHodoParam SHA-256は `1f6717fffebd53a3d0a15d4640f58a6cf6dd4a888dd5332185d260ea8e9fd4b0` のままで、パラメータ変更はない。dispatch stateはグループ1が `hodo_hdprm` rc=1、グループ2が `hodo_t0` rc=0で停止しており、再開していない。グループ2のKVC許容は「physics run は KVC veto でヒット少、KVC は許容」というユーザー判断がhold journalに記録されている。グループ1にも同じ方針を適用することを記録したが、状態を進めてはいない。
+
+2026-11-24の確認時点でrunmanagerの対象タスクはすべてDONEまたはTERMINATEDで、進行中のものはなかった。2172はTDC処理が0/4・0/2 segmentでTERMINATEDとなり、該当QA PDFがない。run 2177 BcOutのDRIFT PDFはファイル自体はあるが、fit開始時から更新されていないためQA sealに失敗し、最新結果としては確認できない。ほかの停止・確認待ちレーンでは、現在段に対応するQA PDFが見つかった。
+
+旧承認・確認投稿は中止表示へ更新したが、cw05上の古いstatus botが同じ最終承認待ち投稿を再掲した形跡がある。再掲を止める修正をmyanalysisへ入れた。中継役がcw05のbotを再起動するまでは、投稿が再び出ないことを保証できない。今回の再起動・再較正は行わない。

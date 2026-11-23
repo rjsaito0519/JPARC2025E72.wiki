@@ -257,3 +257,16 @@ BcIn/BcOut完了待ち、ref→D5通常/基準decode→pos→必要時BcIn再較
 hold履歴を保存してから承認待ち状態を公開する。状態だけを先に見て操作してしまう競合を避ける。復元時は校正値の変更より先に採用後検証をpendingにし、途中失敗を以前の検証済み表示で隠さない。
 
 ADC/TDC/USERや生hitがPHC seriesの途中で変わった場合、fit前でCHECKにする。明示した粒子/BAC条件との不一致もfit前に止め、古いQAをその停止の根拠として貼り直さない。詳細と採用/更新前維持の区別は[Hodoscope-Calibration](Hodoscope-Calibration)。
+
+### Slackの承認・確認ボタンを現在のレーン状態へ結び付ける（2026-11-24）
+
+Slackの最終承認ボタンは `run:subject_sha` を渡すが、承認処理がそのhashに対応する完了済みレーンを選ばず、親状態を選ぶことがあった。これによりBcInが `awaiting_final_approval` のまま残り、操作記録には承認イベントが作られない場合がある。承認処理は表示中hashに一致する完了状態を選び、現在のQA内容が変わっていれば古いボタンを拒否する。再確認可能な状態なら新しいQA hashの承認依頼を出し直す。QA PDFの更新失敗が記録されている場合は承認ボタンを出さない。
+
+status botは現在のdispatch state・hold journal・approval journalとSlack投稿を照合し、停止・再実行・置き換え後の古い操作ボタンを無効化する。現行の保留中ゲートは残す。対象run 2168/2170/2171/2177では承認journalに `approve` がなく、Slack操作記録もそれぞれ `resi-again` / `proceed` が最後だったため、承認済み状態への復元は行わなかった。状態は引き続き承認待ち（run2168はQA PDF更新失敗で承認保留）である。cw05の常駐プロセスは旧コードを読み込んだままなので、承認ボタンは再起動待ちとして一時無効にした。再起動後のstatus botが最新hashの確認投稿を再掲する。
+
+
+### 失敗・保留時にもQAを残すための確認（2026-11-24）
+
+現状の一部経路では、fitの失敗や早期停止がQA作成処理より先に実行される。`run_hodo.py` と `run_dcprm.py` の一部でfit用 `runner.sh` が例外終了すると、その後のQA merge/postに到達しない。`run_dcprm.py` の `do_drift` には更新禁止条件でQA処理より先にreturnする経路もある。run2172ではTDC segmentが0件で終了した後のQAがなく、run2177 BcOut DRIFTは既存PDFがfit開始後に更新されずQA sealに失敗した。
+
+変更案は、fitとQA作成の終了状態を分けること。fitが失敗しても、存在する出力から作れるPDFを先に作成・投稿し、欠けた検出器やヒストグラムを明記する。パラメータ更新は従来どおりfit成功とQA判定の両方が満たされるまで行わない。`do_drift` の早期returnも共通のQA終了処理を通す。失敗の終了コードは保ちつつ、QA作成失敗も別に記録する。この変更は今回実装していない。
