@@ -116,6 +116,38 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 autoのPHCは `phc_conf.py` の既存レンジを優先し、無ければ有効fitのセグメント範囲を自動選択する。レンジのCustom/Goや承認待ちは作らず、選択を `results/calib/runXXXXX/auto_decisions.jsonl` に記録する。有効fitが無い場合や非有限値は採用しない。HDPRMの使えないチャンネルは既存値を維持し、更新できた有効fitとスキップの警告を残す。明示的なauto再開始では古い自動レビュー判定を再評価対象として退役させ、人のフラグとcalib lockは維持する。
 
+
+
+### Hodoの複数run共有
+
+同じHodoパラメータを使うrun群は、caliblist YAMLのトップレベルに `HODO_GROUP` を置く。代表runのHodoレーンだけが動き、グループ内の各runを代表runのパラメータでdecodeしてからHodo ROOTを結合し、fit結果は代表runのパラメータへ書く。各runに指定したBcIn・BcOut・D5は従来どおり個別のrunとして処理する。Hodoの較正粒子・対象run・代表runを省略せず記録する。
+
+```yaml
+HODO_GROUP:
+  runs: [2601, 2602, 2603, 2604, 2606, 2607]
+  representative_run: 2601
+  calib_particle: pion
+  hdphc_iter: 3
+
+DEFAULT:
+  hodo: true
+  local: true
+  auto: true
+  force: false
+
+RUN:
+  2601: {bcout: true, bcin: true, d5: true}
+  2602: {bcout: true, bcin: true, d5: true}
+  2603: {bcout: true, bcin: true, d5: true}
+  2604: {bcout: true, bcin: true, d5: true}
+  2606: {bcout: true, bcin: true, d5: true}
+  2607: {bcout: true, bcin: true, d5: true}
+```
+
+この例は設定形式を示す。実際に実行するときは対象runの状態と較正条件を確認してから `./calib.py --list <caliblist.yml> --local` を使う。`--dry` ではdecode・fitを行わない。
+
+2026-11-23に、隔離コピーの2601代表・6run Hodo結合ROOTで入力引き渡しを試した。`HDPRM`・`T0`・`HDPHC`のfitとQAは動き、`--debug` の終了コード4でパラメータ書込みを抑止した。既存ROOTは以前の結合済み入力なので、この確認では各runの新規decodeと実データの `hadd` は通していない。YAMLの振分け、代表run参照、全run decodeの計画、結合と入力不足時の停止はテストで確認しており、6runの新規decodeから始める一連の実行確認は未完了。試験出力は `/group/had/sks/Users/sryuta/tmp/hodo_group_trial_20261123/` に保持している。
+
 手元で起動するlocal / auto用には `calibration/caliblist/beam_table_2489_2535_auto_local.yml` を用意してある。対象は元と同じ16run、`local: true`・`auto: true`・`force: false`・PHC上限3回。autoでは段階ゲートと最終QA承認待ちを作らず、成功は `done` / `approval_mode: auto`（Slackは「自動処理完了・承認不要」）として記録する。人が承認した記録は作らない。エラー・CHECKではそのrunのworkerを終了し、他runへ進む。入力鮮度によるCHECKはautoの粗い段階でも最大2回decodeから再試行する。autoでもYAMLのPHC回数をHodo連鎖へ渡す。
 
 ```bash
@@ -171,7 +203,7 @@ PHC の PDF 投稿には現在の round 番号と上限（例: 第1ラウンド�
 
 **続行:** exit 0 のみ既定で次へ。`EXIT_SKIP` (4) は `allow_skip: true` のときだけ続行。
 
-**例 YAML:** `hodo` → `dc_chamber`（BcOut）→ `dc_chamber: {bcin: true}` → `d5_align`。新鮮な run で D5 まで行くときは BcIn も含める（analyzer `docs/d5_beam/D5_CALIBRATION_FLOW.md`）。
+**例 YAML:** `hodo` → `dc_chamber`（BcOut）→ `dc_chamber: {bcin: true}` → `d5_align`。新鮮な run で D5 まで行くときは BcIn も含める（analyzer `docs/beam/report/d5_calibration/d5_calibration.pdf`）。
 
 PHC の ROOT fit status は `0` と `4000`（主最小化・誤差評価は成功、追加 IMPROVE のみ失敗）を更新対象にする。統計数・有限値の条件と、`4`・`4070` など他の失敗の除外は維持する。有効な更新や幅評価が得られないときは `EXIT_CHECK` で保留し、正常な反復完了としてスキップしない。
 

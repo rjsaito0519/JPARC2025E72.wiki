@@ -100,7 +100,7 @@ run2520の私有設定20,000 raw eventでは、中心0.461→0.027 ns、half68 0
 run_hodo.py <run...> {hdprm,t0,hdphc,htof} [--kaon] [--ftof] [--debug] [--force] [--skip-qa]
 ```
 
-入力は `DATA_DIR/runXXXXX_Hodo.root`（`create_runlist.py --hodo` が張るリンク）。fit の結果を `update_param.py` が param に書く。`--debug` は fit と PDF だけで param を書かない。run を複数書くと 1 つずつ処理する（htof だけはまとめて fit）。共通の動き（バックアップ、終わりのコード）は [Setup](Setup#較正スクリプトに共通の動き)。
+入力は `DATA_DIR/runXXXXX_Hodo.root`（`create_runlist.py --hodo` が張るリンク）。fit の結果を `update_param.py` が param に書く。`--debug` は fit と PDF だけで param を書かない。通常は複数runを1つずつ処理する。較正条件と参照パラメータを共有するrun群は、caliblist の `HODO_GROUP` に代表runと対象runを明記すると、各runを同じパラメータでdecodeしてHodo ROOTを結合し、代表runのHodoパラメータへfitできる。BcIn・BcOut・D5は各runで個別に処理する。共通の動き（バックアップ、終わりのコード）は [Setup](Setup#較正スクリプトに共通の動き)。
 
 ## 順番
 
