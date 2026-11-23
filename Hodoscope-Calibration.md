@@ -582,3 +582,53 @@ round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補�
 2026-11-24の確認時点でrunmanagerの対象タスクはすべてDONEまたはTERMINATEDで、進行中のものはなかった。2172はTDC処理が0/4・0/2 segmentでTERMINATEDとなり、該当QA PDFがない。run 2177 BcOutのDRIFT PDFはファイル自体はあるが、fit開始時から更新されていないためQA sealに失敗し、最新結果としては確認できない。ほかの停止・確認待ちレーンでは、現在段に対応するQA PDFが見つかった。
 
 旧承認・確認投稿は中止表示へ更新したが、cw05上の古いstatus botが同じ最終承認待ち投稿を再掲した形跡がある。再掲を止める修正をmyanalysisへ入れた。中継役がcw05のbotを再起動するまでは、投稿が再び出ないことを保証できない。今回の再起動・再較正は行わない。
+
+### Hodoグループ機能の参照範囲監査（2026-11-24）
+
+この節はコードと設定の読み取り監査であり、較正レーン、パラメータ、KVCフラグ、QA、Slackの状態は変更していない。現在の2グループは、グループ1が代表run 2168と5 run（2168, 2170, 2171, 2173, 2174）、グループ2が代表run 2177と4 run（2177–2180）である。どちらもHodoの入力ROOTを結合し、Hodoパラメータは代表runへ保存する設計だが、補助情報の一部はrun単位のままで、参照範囲が一致していない。
+
+| 対象 | 実際に使うrun・ROOT・パラメータ | 記録・表示先 | 不一致・注意点 |
+|---|---|---|---|
+| `hdprm` | グループ全runを代表runの設定で個別decodeし、Hodo ROOTを1本に結合する。fitは結合ROOTを使い、`HodoParam` は代表runへ書く。 | fit出力、QA manifest、検出器別PDF、結合PDF、Slackスレッドは代表run名。manifestには結合入力とグループ名が記録される。 | Slack本文にはグループ名・全メンバーが見えず、代表runだけの単独解析と誤認され得る。Webの手直しは単独run ROOTを読む。 |
+| `t0` | `hdprm` と同様に全runを代表run参照でdecode・結合し、代表runの `HodoParam` を更新する。`fit_override_t0.txt` も代表runの設定から作る。 | QAとSlackは代表run。 | `collect_t0` は `calib_locks` による行除外を呼ばない。T0のoverrideはfitへ渡るが、保存したlockがT0書込みを保護するとは限らない。 |
+| `hdphc` の各round | 各roundで全メンバーを再decodeし、結合ROOTを作り直してから代表runのPHC fitを行う。fit範囲設定は代表runをキーに読む。 | roundのjournal・候補snapshotはグループディレクトリ。PHCパラメータとrun単位のdispatch stateは代表run。round QAは代表runのPDF・Slackスレッド。 | group journalとrun状態が別の場所にあり、resume時にグループ設定・環境を取り違えない確認が必要。非代表runのPHC範囲設定は共有fitへ使われない。 |
+| `adopt` と採用後decode | group journalからroundを選び、代表runのPHCを復元する。その後、全メンバーを再decode・再結合して採用値の評価とQA-only fitを行う。 | round選択はグループ、パラメータとQA manifestは代表run。 | グループ所属・代表run・採用round・最後に結合した全入力の対応を一か所で確認できる表示がない。 |
+| Webの手直し | `mip_web` と `hodo_fit_web` は選択したrunの `runNNNNN_Hodo.root` とrun別fit ROOTを読む。Write/Adoptも選択runのoverride・パラメータへ書く。 | `fit_overrides.json`、flat override、Web作業記録は選択runごと。 | 代表runでWebを開いても結合ROOTではなく代表run単独の分布を見て手直しする。非代表runで編集すると、共有fitに使わないrun別パラメータを変更し得る。グループ中のWeb手直しは参照先が明示されるまで避ける。 |
+| `fit_overrides` | JSONとC++ flat設定はrun単位。グループfitでは代表runの設定だけをfitへ渡す。 | `results/calib/run<run>/fit_overrides.json` 等。 | 非代表runに保存したoverrideはグループfitへ反映されない。共有設定の正本が代表runなのかグループなのかを明記する必要がある。 |
+| `calib_locks` | ロック記録はrun単位。現在、HDPRM書き込み時に代表runのlockだけを参照する。 | 代表runの `fit_overrides.json`。 | 非代表runのロックは共有Hodo fitを保護しない。呼び出しを確認できたのは `update_hdprm` の経路で、T0/HDPHCまで同じ効力があると見なせない。 |
+| `channel_flags` と書込み・承認ゲート | フラグはrun・mode・detector・channel単位。グループfitの実行runが代表runなので、代表runのフラグだけがHodo更新に見える。 | 代表runの `channel_flags.jsonl` とhold記録。 | `run_dcprm.do_drift` はmodeを指定せず `write_blocked(run)` を呼ぶため、代表runのHodo KVC flagがDC driftも止める。最終承認も現在はそのrunの全open flagを確認するため、DC承認まで止め得る。反対に非代表runのflagは代表runのグループfitを止めない。グループ2では以前のhold承認記録があっても、現在のKVC `needs_review` 行は残っている。hold承認とchannel flagの解決は別記録である。どのゲートも対象modeとlaneに限定する必要がある。 |
+| QA PDFとSlack | PDFは結合ROOTから作るが、ファイル名・保存先・manifestのrun番号・Slack threadは代表run。 | `results/img/run<代表>/` と代表runのSlack thread。group専用Slack state pathは定義されているが、現在のコードから利用箇所を確認できなかった。 | manifestのgroup metadataだけでは、SlackのタイトルやQA本文を見た人にグループ範囲が伝わらない。 |
+| 再decodeと進捗 | 各段・PHC round・adopt後に全メンバーを再decodeし、各runのHodo ROOTを代表run名の結合ROOTへ作り直す。DC/BcIn/BcOut/D5の処理はrunごと。 | グループ状態は `results/calib/hodo_groups/<group>/status.json`。Run Ledgerは同じグループ状態を全メンバー行へ表示し、DC/D5は各run状態を表示する。 | LedgerのHodo状態と代表runのlane state、Slack親投稿が異なる状態源を使う。段階失敗時にどの状態を正とするかを明確にする必要がある。 |
+
+コード上の根拠は、`calibration/scripts/calib.py::do_list`、`calibration/scripts/iterate_hodo_chain.py::stage_prepare_and_decode` / `run_hdprm_stage` / `run_t0_stage` / `run_hdphc_one_round` / `run_hdphc_adopt_stage`、`common/lib/hodo_group.py::input_path` / `merge_inputs`、`common/lib/hodo_hdphc_rounds.py::rounds_dir` にある。fit・更新・QAは `calibration/scripts/run_hodo.py::fit_and_update` / `do_t0` / `after_qa_merge`、`common/lib/hodo_qa_pdf.py::source_paths` / `merge`、`common/lib/slack_notify.py::post_hodo_qa` が参照先を決める。Webと設定は `calibration/mip_web/mip_web.py`、`calibration/hodo_fit_web/hodo_fit_web.py`、`common/lib/fit_overrides.py`、`calibration/scripts/update_hdprm.py::_drop_locked`、`calibration/scripts/update_param.py::collect_t0` を確認した。停止ゲートは `common/lib/channel_flags.py`、`common/lib/calib_approval.py::write_blocked`、`calibration/scripts/calib_dispatch.py::do_approve`、台帳表示は `common/lib/run_ledger.py::hodo_group_memberships` を確認した。
+
+#### 整理案と優先順位
+
+1. **先に停止範囲を正す。** パラメータ書込み・承認の判定を、少なくともlaneとmodeに結び付ける。HodoのKVC `hdprm` 確認がBcIn/BcOut/D5の更新や承認を誤って止めず、逆に対象Hodo段階の未解決フラグは通さないようにする。今回見つかった `do_drift` と最終承認の両ゲートを一緒に確認する。
+2. **グループを状態・QAの正式な単位として見せる。** QA manifest・PDF表紙・Slackタイトルと本文へ、group名、全member run、代表run、stage、結合ROOTの識別hashを表示する。Run LedgerとSlack親投稿で同じgroup statusを参照し、代表runの個別laneと混同しないようにする。
+3. **手動設定の所有範囲を決める。** 初期案は、共有パラメータを代表runが所有することを画面で明示し、非代表runからのWeb書込みを防ぐ。後で必要になればWebをgroup-awareにし、結合ROOTとgroup単位のoverride/lockを扱う。単独run Webが共有fitの代理になるとは扱わない。
+4. **再開時にgroup入力を検証する。** すべてのmemberが指定どおりの参照パラメータでdecodeされたこと、結合ROOTがその全入力から作られたこと、round journalと採用paramが同じgroupに属することを、fit・resume・adopt前に照合する。失敗・途中停止のQAもgroup/stage単位で残す。
+5. **境界の回帰テストを追加する。** 代表・非代表、Hodo/DC/D5、各mode、Web手直し、lock/flag、round再開、Slack/QA表示を分けて確認する。既存の単独run手順のbranch・パラメータ・QA形式は維持する。
+
+この優先順位は監査結果に基づく提案であり、グループ運用のコードや状態はまだ変更していない。KVCの許容記録を含む稼働中runの状態変更、Hodo/DCの再開・再fitは、方針を確認してから行う。
+
+### グループHodoの手直し（2026-11-24）
+
+グループのHodo分布を確認・fitするときは、グループ設定に書かれた**代表run**を指定する。結合ROOTは `scratch_root/hodo_groups/<caliblist名>/run<代表run>_Hodo.root` に保存され、代表runの単独ROOTではなくこのファイルを入力に使う。対象runを個別に処理するBcIn・BcOut・D5の流れは変わらない。
+
+```bash
+# 代表runの結合入力でHDPRM / T0 / HDPHCをfitする
+./calibration/scripts/run_hodo.py <代表run> hdprm
+./calibration/scripts/run_hodo.py <代表run> t0
+./calibration/scripts/run_hodo.py <代表run> hdphc
+
+# Web手直しは代表runを指定して起動する（既定ポート8767）
+./calibration/hodo_fit_web/hodo_fit_local.sh <代表run>
+
+# HDPHCの保存roundを採用し、グループ全runを再decode・再結合する
+./calibration/scripts/adopt_hdphc_round.py <代表run> <round> --decode
+```
+
+`run_hodo.py` と両Web画面は設定からグループを自動判定する。Webの表示状態にはグループ名と実際の入力ROOTが出る。手直し値（`fit_overrides.json` とC++向けflat設定）は共有パラメータの所有者である代表run側に保存される。HDPHC round採用時は全メンバーを代表runの参照設定でdecodeし直してから、同じ固定場所へ結合する。`adopt_hdphc_round.py` では必要なら `--group-config <caliblist.yml>` を明示できる。
+
+グループ設定が重複して代表runの所属先を一意に決められない場合は処理を停止する。グループ結合ROOTがまだ作られていない場合は通常のrun単独ROOTへ黙ってfallbackせず、fitを開始しない。グループの手直しをする際は、非代表runではなく代表runを選ぶ。
