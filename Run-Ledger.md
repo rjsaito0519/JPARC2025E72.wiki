@@ -86,7 +86,7 @@ python calibration/scripts/sync_run_ledger.py --write
 
 `Hodo / BcIn / BcOut / D5` はlaneごとの最新記録を優先する。coordinatorだけに記録がありlaneのJSONがない場合は未確認。失敗・実行中・保留のlaneを、古い親の承認表示で隠さない。
 
-複数runでHodo較正を共有する場合も、一覧は1runにつき1行のままにする。`calibration/caliblist/*.yml` のトップレベル `HODO_GROUP` が示す各runの `Hodoグループ` 列にYAML名と代表runを表示し、`Hodo` 列は `OUTPUT_DIR/calib/hodo_groups/<YAML名>/status.json` のグループ状態を優先する。BcIn・BcOut・D5は引き続きrunごとの状態を表示する。設定だけあり状態ファイルがまだ無い場合は「設定済み・未実行」、設定の不整合・重複所属・状態ファイルの読取失敗は「要確認」とする。既存シートでは `Hodoグループ` 列を `Hodo` の隣へ移し、メモ・タグ・独自列の値は保持する。
+複数runでHodo較正を共有する場合も、一覧は1runにつき1行のままにする。`calibration/caliblist/*.yml` のトップレベル `HODO_GROUP` が示す各runの `Hodoグループ` 列にYAML名と代表runを表示し、`Hodo` 列は `OUTPUT_DIR/calib/hodo_groups/<YAML名>/status.json` のグループ状態を優先する。BcIn・BcOut・D5は引き続きrunごとの状態を表示する。設定だけあり状態ファイルがまだ無い場合は「設定済み・未実行」、設定の不整合・重複所属・状態ファイルの読取失敗は「要確認」とする。既存シートでは `日付`・`開始`・`終了`・`所要時間` をrun識別列の直後へ移し、`Hodoグループ` は `Hodo` の隣へ移す。列移動では各行の値も一緒に移し、メモ・タグ・独自列を保持する。
 
 - 処理完走と最終確認待ち・承認済みを区別する。
 - `対象範囲の承認済み` は記録されたplanだけの承認であり、全工程の較正済みを意味しない。対象工程・較正粒子・版を一緒に表示する。
