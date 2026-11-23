@@ -173,6 +173,11 @@ RUN:
 
 **入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さない。細分化 step は `stale_input` のとき同じ段階を decode から最大 2 回自動再試行する。それでも古い場合や粗い step の場合は `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。この保留は fit 未実行なので Proceed を表示せず、CLI / Slack の `continue` も拒否する。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
 
+
+**停止済みレーンを指定段階からやり直す:** `./ops.py rewind <run> --lane <hodo|bcin|bcout|d5> --step <step>` は、停止済みの対象レーンだけを指定段階へ戻す。実行中・保留中の別レーンや実行中の coordinator があれば拒否する。操作前の状態 JSON は `results/calib/runXXXXX/lanes/<lane>/rewind_history/` に保存し、進捗記録へ退避先と前後の段階を残す。対象段階より前の完了記録だけを残し、古い最終承認を無効化する。状態 JSONを直接編集してはならない。rewind 後は `./ops.py resume <run> --lane <lane> --local` で対象レーンだけを再開する。
+
+例: `./ops.py rewind 2170 --lane bcout --step dc_ch_resi` の後、`./ops.py resume 2170 --lane bcout --local`。この操作は指定段階以降の較正を再実行するため、パラメータが更新され、以前のQA・最終承認は新しい実行の承認として使えない。
+
 EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。fit 未実行や QA 未送信の段階は省略できない。その他の EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
 
 **QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。`continue` は今回の `qa_exec_id` に対する全 PDF の送信成功記録と sealed PDF のハッシュを確認してから許可する。保留を解除する再送には `--manifest` を使う（別の実行や `--pdf` だけの送信記録では解除しない）。manifest が無い生成失敗は Refit が必要。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
