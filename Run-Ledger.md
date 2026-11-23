@@ -86,6 +86,8 @@ python calibration/scripts/sync_run_ledger.py --write
 
 `Hodo / BcIn / BcOut / D5` はlaneごとの最新記録を優先する。coordinatorだけに記録がありlaneのJSONがない場合は未確認。失敗・実行中・保留のlaneを、古い親の承認表示で隠さない。
 
+複数runでHodo較正を共有する場合も、一覧は1runにつき1行のままにする。`calibration/caliblist/*.yml` のトップレベル `HODO_GROUP` が示す各runの `Hodoグループ` 列にYAML名と代表runを表示し、`Hodo` 列は `OUTPUT_DIR/calib/hodo_groups/<YAML名>/status.json` のグループ状態を優先する。BcIn・BcOut・D5は引き続きrunごとの状態を表示する。設定だけあり状態ファイルがまだ無い場合は「設定済み・未実行」、設定の不整合・重複所属・状態ファイルの読取失敗は「要確認」とする。既存シートでは `Hodoグループ` 列を機械管理列の末尾に追加し、メモ・タグ・独自列は移動・上書きしない。
+
 - 処理完走と最終確認待ち・承認済みを区別する。
 - `対象範囲の承認済み` は記録されたplanだけの承認であり、全工程の較正済みを意味しない。対象工程・較正粒子・版を一緒に表示する。
 - 保存された承認のsubject SHAと現在のparameter/decode/QA等を、既存の `calib_approval.build_subject` で照合する。不一致・検証不能・未確認項目は明示する。
