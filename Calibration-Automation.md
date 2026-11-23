@@ -174,7 +174,7 @@ RUN:
 **入力が古くなったとき:** dispatch 配下の fit は端末の y/N を出さない。細分化 step は `stale_input` のとき同じ段階を decode から最大 2 回自動再試行する。それでも古い場合や粗い step の場合は `EXIT_CHECK` で Slack 保留へ戻る。別レーンが decode 中に共有パラメータを更新した場合も同じ。この保留は fit 未実行なので Proceed を表示せず、CLI / Slack の `continue` も拒否する。更新内容を確認して Refit すると、その段階の decode からやり直す。`--force` による既存の明示的な入力チェック省略はそのまま。
 
 
-**停止済みレーンを指定段階からやり直す:** `./ops.py rewind <run> --lane <hodo|bcin|bcout|d5> --step <step>` は、停止済みの対象レーンだけを指定段階へ戻す。同名段階を繰り返す計画（D5のpassなど）は `--index <番号>` で再開位置を指定する。実行中・保留中の別レーンや実行中の coordinator があれば拒否する。停止済み状態にだけ残った古い `gate_waiter` はプロセス待機中とは扱わず、退避後に消す。操作前の状態 JSON は `results/calib/runXXXXX/lanes/<lane>/rewind_history/` に保存し、進捗記録へ退避先と前後の段階を残す。対象段階より前の完了記録だけを残し、古い最終承認を無効化する。状態 JSONを直接編集してはならない。rewind 後は `./ops.py resume <run> --lane <lane> --local` で対象レーンだけを再開する。
+**停止済みレーンを指定段階からやり直す:** `./ops.py rewind <run> --lane <hodo|bcin|bcout|d5> --step <step>` は、停止済みの対象レーンだけを指定段階へ戻す。同名段階を繰り返す計画（D5のpassなど）は `--index <番号>` で再開位置を指定する。実行中・保留中の別レーンや実行中の coordinator があれば拒否する。停止済み状態にだけ残った古い `gate_waiter` はプロセス待機中とは扱わず、退避後に消す。操作前の状態 JSON は `results/calib/runXXXXX/lanes/<lane>/rewind_history/` に保存し、進捗記録へ退避先と前後の段階を残す。対象段階より前の完了記録だけを残し、古い最終承認を無効化する。状態 JSONを直接編集してはならない。rewind 後は `./ops.py resume <run> --lane <lane> --local` で対象レーンだけを再開する。実行中の対象レーンだけを止める場合は `./ops.py stop <run> --lane <lane>` を使う。強制終了後に状態が running のまま残った場合は、対象PIDが消えたことを確認してから `rewind --dead-pid <pid>` を指定する。
 
 例: `./ops.py rewind 2170 --lane bcout --step dc_ch_resi` の後、`./ops.py resume 2170 --lane bcout --local`。D5の最初のpassからやり直す場合は `./ops.py rewind 2178 --lane d5 --step d5_pass --index 0` とする。この操作は指定段階以降の較正を再実行するため、パラメータが更新され、以前のQA・最終承認は新しい実行の承認として使えない。
 
