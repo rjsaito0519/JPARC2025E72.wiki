@@ -289,3 +289,19 @@ status botは現在のdispatch state・hold journal・approval journalとSlack�
 現状の一部経路では、fitの失敗や早期停止がQA作成処理より先に実行される。`run_hodo.py` と `run_dcprm.py` の一部でfit用 `runner.sh` が例外終了すると、その後のQA merge/postに到達しない。`run_dcprm.py` の `do_drift` には更新禁止条件でQA処理より先にreturnする経路もある。run2172ではTDC segmentが0件で終了した後のQAがなく、run2177 BcOut DRIFTは既存PDFがfit開始後に更新されずQA sealに失敗した。
 
 変更案は、fitとQA作成の終了状態を分けること。fitが失敗しても、存在する出力から作れるPDFを先に作成・投稿し、欠けた検出器やヒストグラムを明記する。パラメータ更新は従来どおりfit成功とQA判定の両方が満たされるまで行わない。`do_drift` の早期returnも共通のQA終了処理を通す。失敗の終了コードは保ちつつ、QA作成失敗も別に記録する。この変更は今回実装していない。
+
+### デバッグ停止時の確認と修正（2026-11-24）
+
+較正を止めたあと19 laneが `held` のまま残った原因は、従来の `ops.py stop <run> --lane <lane>` が実行中lane向けの停止要求だけを扱い、held laneでは `hold.decision=stop` を記録しても状態本体を `stopped` に変えていなかったことだった。heldを停止する経路を追加し、hold journalとprogressにも決定を記録するようにした。step gate／exit check由来以外のheld状態は、誤った一括変更を避けるため拒否する。今回の対象9 runでは、親状態と全laneが `stopped`、Slackの確認待ちは0件である。較正プロセスは停止済みで、再開していない。
+
+| 調査項目 | 確認・対応 | 残る制限 |
+|---|---|---|
+| DCGEOのdecode中変更 | BcIn・BcOutは同じrunの `DCGeomParam_runNNNNN_K` を更新し、D5もBLC1の補正で同じrunのDCGEOを使う。対象ログにはdecode入力変更による中止が複数laneで記録され、同runの別laneが補正を保存した時刻と重なっていた。decode準備からfit・更新までをrun単位の共有lockで直列化した。別runは並行できる。 | lockの効果はテストで確認したが、実データlaneを再実行してはいない。新旧コードが混在する間、古いプロセスはこのlockに参加しない。 |
+| resi再開判定 | 以前の通常resumeが古い `rc=0` だけを見て `dc_ch_resi` を飛ばす問題は `c16acdb` で修正済み。最新のresi pass記録が最低3回の書き込みとBLC1 10 µm／BLC2 5 µmを満たすか判定する。 | 記録が欠ける過去laneはresumeで自動補完せず、指定段階からのrewindが必要。 |
+| YAMLの同時書き込み | `167b306` でYAML更新を一時ファイルからのrenameに変更し、読み込み時の一時的な空・途中状態への再試行を追加した。 | 異常終了で残る一時ファイルの清掃と、同じ設定を複数プロセスが意味的に上書きする競合は別問題。 |
+| Slackの順序・承認状態 | PDF投稿は2回まで再試行し、成功後にのみ操作ボタンを出す。QA再送は封印済みPDFのみを投稿し、届いた後の判断ボタンは別投稿にする。親投稿の `chat.update` もPDF等と同じ共有送信lockに入れた。run/lane/stage/更新対象の表示とlane単位の承認経路は既存テストで確認した。 | 共有lockは同時送信を直列化するが、永続FIFOキューではなく送信の公平な順序を保証しない。Slack API自体が長時間失敗した場合は再試行上限後に要確認で停止する。 |
+| HodoグループとQA | 代表run指定時に結合ROOTを使う経路、代表run側への手直し設定、グループQAの表示を確認した。Slack QA captionへグループ名・結合ROOT・出力paramの代表runを追加した。fit失敗後も利用可能なQA生成・送信を試みる。 | 期待されたPDFが欠落・古いままの場合、古い図を新しい結果として送らないためマージを拒否し、要確認で止める。decode前の失敗などfit histogramが存在しない場合、新しいQA図は作れない。PDF生成失敗を解消していない状態で承認ボタンは出さない。 |
+
+今回の状態整理では、19件のheld laneに対して標準のlane stopを適用し、各holdの決定と段階をjournalへ残した。元の較正結果、チェックポイント、進捗記録は保持している。clock runは対象外のままで、TPCのHTOF処理には触れていない。これらの変更・テストは私有の隔離環境で確認したもので、本番較正の再実行やパラメータ採用を意味しない。
+
+今回確認したテスト群は状態停止、resi再開条件、YAML更新、DCGEO lock、QA投稿、Slack状態更新、Hodoグループ入力を対象とする。実runでの再現確認は較正を再開していないため未実施である。再開前には、全laneを停止状態から明示的にrewindまたはresumeし、生成されたQAを人が確認する。
