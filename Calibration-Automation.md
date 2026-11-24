@@ -305,3 +305,20 @@ status botは現在のdispatch state・hold journal・approval journalとSlack�
 今回の状態整理では、19件のheld laneに対して標準のlane stopを適用し、各holdの決定と段階をjournalへ残した。元の較正結果、チェックポイント、進捗記録は保持している。clock runは対象外のままで、TPCのHTOF処理には触れていない。これらの変更・テストは私有の隔離環境で確認したもので、本番較正の再実行やパラメータ採用を意味しない。
 
 今回確認したテスト群は状態停止、resi再開条件、YAML更新、DCGEO lock、QA投稿、Slack状態更新、Hodoグループ入力を対象とする。実runでの再現確認は較正を再開していないため未実施である。再開前には、全laneを停止状態から明示的にrewindまたはresumeし、生成されたQAを人が確認する。
+
+#### DCGEO入力変更ログの内訳（追記）
+
+2026-11-24の `resume_20261124_080529.log` では、DCGEOのdecode前後チェックが変更を検出した記録は次のとおりだった。これは再decodeを要求した警告数で、各警告が最終的なlane失敗になったという意味ではない。
+
+| run | lane | 検出回数 |
+|---:|---|---:|
+| 2170 | BcIn | 3 |
+| 2173 | BcIn | 3 |
+| 2174 | BcIn | 3 |
+| 2177 | BcOut | 1 |
+| 2178 | BcOut | 3 |
+| 2179 | BcOut | 3 |
+| 2180 | BcIn | 3 |
+| 2180 | BcOut | 2 |
+
+警告に記録された対象はいずれもrun別 `DCGeomParam_runNNNNN_K` である。同じrunのBcIn、BcOut、D5は同じDCGEOを読む・更新する経路があり、別laneの更新中にdecode入力hashが変わると、入力検証がそのdecodeを無効として再試行する。最大再試行でも更新が続くと段階が停止する。run02168/02177のHodoログにも入力変更警告があるが、前者は `DCDriftParam`、後者はDCGEOのスナップショット変化であり、HodoがDCGEOを書いた証拠ではない。
