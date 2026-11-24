@@ -196,6 +196,8 @@ calibration/scripts/extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に
 
 ## 対話 fit Web（#23）
 
+2026-11-25追記: この節の `hodo_fit_web` はMIP左端などを扱う簡易画面。PCの `~/calib.sh` が開くBH2 ADC MIP／T0の画面は、下の「BH2 ADC MIPをWebで手直しする」「BH2 T0 offsetをWebで手直しする」を使う。両者は別の画面で、同じ既定ポート8767を使う。
+
 `calibration/hodo_fit_web/`（port **8767**、`hodo_fit_local.sh`）。time-window Web とは別。run 限定の条件は `OUTPUT_DIR/calib/runXXXXX/fit_overrides.json`（MIP 左端など）と `calib_locks`（較正値固定）。C++ は環境変数 `E72_FIT_OVERRIDE`（flat テキスト）を `ana_helper::hdprm_mip_left_override` が読む。`run_hodo` の HDPRM も同ファイルを渡す。画面で再 fit（既存 `*_HDPRM`）→ adopt（`update_param`）。較正値ロック中の key は `update_hdprm` がスキップ。channel 要確認は `/flag` → `channel_flags`。mode 切替（hdprm / t0 / hdphc / htofprm）あり。hdprm の MIP 左端対話は BH2/CVC/T1/SAC3 向け；t0/hdphc は表示・ロック・flag 中心（PHC の Web 再 fit 範囲は今後拡張）。
 
 ## PHC を使うセグメント
@@ -283,6 +285,9 @@ chmod +x ~/calib.sh
 `http://localhost:8767/` が較正レビューの入口。run番号なしで接続し、Slackの「Webで手直し」から対象run・段階を開くか、入口の保存済み結果一覧からrun・粒子・段階を選ぶ。WSLで `explorer.exe` が使える場合は自動でブラウザを開く。終了は起動端末でCtrl-C。ポート変更は `CALIB_PORT=18767 ~/calib.sh 2977`。SlackのHDPRM確認カードにもWebへのリンクが付くが、PC側で先に起動が必要。別runのリンクも同じ接続で開ける。run・粒子・段階ごとに仮保存と操作トークンを分離し、画面上部に対象を常時表示する。Pi/Kが両方ある場合は較正セッションを優先し、粒子を決められなければ一覧で明示選択する。サーバーはKEKのconda `work` を使用し、追加のpip installは不要。
 
 ### 画面と操作
+
+- 入口の「対象」でグループと個別runを区別する。グループ名またはメンバーrun番号でも絞り込める。グループのリンクは代表runを開く。
+- 画面上部にグループ名・代表run・メンバーrunを表示する。「入力と保存先」を開くと、Hodo入力ROOT、表示中のFit結果ROOT、手直し設定の保存先を確認できる。グループの設定は代表run側へ保存する。
 
 - 一覧は最大12グラフ（4列×3行）。BH2は15セグメント×U/Dで30グラフ、3ページ。セグメント番号は解析コードと同じ0–14。Y軸はLinearが初期状態で、Logへ切り替えられる。
 - グラフを選ぶと、左に拡大図、右に操作欄。チャンネルを変えるときは一覧へ戻る。開くだけでは手動Fitを実行しない。
@@ -588,6 +593,8 @@ round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補�
 
 ### Hodoグループ機能の参照範囲監査（2026-11-24）
 
+現状との差分（2026-11-25追記）: 以下は監査時点の記録。代表runのWeb入力は「グループHodoの手直し」の対応を反映済み。BH2 ADC／T0画面のグループ表示と入力・保存先の明示も追加した。停止・承認・台帳の状態同期は別の修正として扱う。
+
 この節はコードと設定の読み取り監査であり、較正レーン、パラメータ、KVCフラグ、QA、Slackの状態は変更していない。現在の2グループは、グループ1が代表run 2168と5 run（2168, 2170, 2171, 2173, 2174）、グループ2が代表run 2177と4 run（2177–2180）である。どちらもHodoの入力ROOTを結合し、Hodoパラメータは代表runへ保存する設計だが、補助情報の一部はrun単位のままで、参照範囲が一致していない。
 
 | 対象 | 実際に使うrun・ROOT・パラメータ | 記録・表示先 | 不一致・注意点 |
@@ -625,13 +632,22 @@ round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補�
 ./calibration/scripts/run_hodo.py <代表run> t0
 ./calibration/scripts/run_hodo.py <代表run> hdphc
 
-# Web手直しは代表runを指定して起動する（既定ポート8767）
-./calibration/hodo_fit_web/hodo_fit_local.sh <代表run>
-
 # HDPHCの保存roundを採用し、グループ全runを再decode・再結合する
 ./calibration/scripts/adopt_hdphc_round.py <代表run> <round> --decode
 ```
 
-`run_hodo.py` と両Web画面は設定からグループを自動判定する。Webの表示状態にはグループ名と実際の入力ROOTが出る。手直し値（`fit_overrides.json` とC++向けflat設定）は共有パラメータの所有者である代表run側に保存される。HDPHC round採用時は全メンバーを代表runの参照設定でdecodeし直してから、同じ固定場所へ結合する。`adopt_hdphc_round.py` では必要なら `--group-config <caliblist.yml>` を明示できる。
+2026-11-25追記: BH2 ADC MIP／T0のWeb手直しは、PC/WSL側で起動する。
+
+```bash
+~/calib.sh <代表run>
+# Kを指定する場合
+~/calib.sh <代表run> --kaon
+```
+
+一覧または画面上部でグループ名・代表run・メンバーを確認する。`hodo_fit_local.sh` は別の簡易画面なので、このBH2手直し画面の起動コマンドと取り違えない。
+
+`run_hodo.py` と両Web画面は設定からグループを自動判定する。BH2 ADC／T0画面ではグループ名・メンバーと入力ROOT・Fit結果ROOT・保存先を確認できる。手直し値（`fit_overrides.json` とC++向けflat設定）は共有パラメータの所有者である代表run側に保存される。HDPHC round採用時は全メンバーを代表runの参照設定でdecodeし直してから、同じ固定場所へ結合する。`adopt_hdphc_round.py` では必要なら `--group-config <caliblist.yml>` を明示できる。
 
 グループ設定が重複して代表runの所属先を一意に決められない場合は処理を停止する。グループ結合ROOTがまだ作られていない場合は通常のrun単独ROOTへ黙ってfallbackせず、fitを開始しない。グループの手直しをする際は、非代表runではなく代表runを選ぶ。
+
+Webを開いたまま入力先が変わった場合、次の要求で現在のグループ入力へ追従する。実際の入力が変われば既存のfingerprint照合で古いFit成功記録・仮保存を失効させる。入力ファイルが同じまま表示用メタデータだけ変わった場合は、有効な調整を破棄しない。Python側の更新はWebサーバーの次回起動時に反映される。既存サーバーへ再接続するだけの経路では古いPythonが再利用されるため、サーバーを起動したPC端末で終了して起動し直すか、未使用の別ポートで新しく起動する。較正ジョブ自体の再起動は不要。
