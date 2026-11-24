@@ -81,6 +81,8 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 ## 共通 YAML（`calib_dispatch`）
 
+**session YAML の読み書き:** `calib_session.yml` と各 lane の `session.yml` は同じディレクトリ内の一時ファイルへ書き、完成後に rename して公開する。読み込み側は空または不完全な YAML を短く再試行し、なお不正なら開始を止めてエラーにする。これにより、同時起動中に書きかけの設定を読む競合を避ける。
+
 **既定（確認あり）:** `./calib.py` は粗い `hodo` / `dc_chamber` / `d5_align` を副段階 step に展開する。
 
 | 旧（粗い） | 展開後（各成功後に Slack Proceed / Refit / Stop） |
