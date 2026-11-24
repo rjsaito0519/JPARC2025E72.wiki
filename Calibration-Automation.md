@@ -178,6 +178,8 @@ RUN:
 
 例: `./ops.py rewind 2170 --lane bcout --step dc_ch_resi` の後、`./ops.py resume 2170 --lane bcout --local`。D5の最初のpassからやり直す場合は `./ops.py rewind 2178 --lane d5 --step d5_pass --index 0` とする。この操作は指定段階以降の較正を再実行するため、パラメータが更新され、以前のQA・最終承認は新しい実行の承認として使えない。
 
+`dc_ch_resi` より先へ進む resume は、状態 JSON の `rc=0` だけでは判断しない。対象レーンの最新 resi pass 記録に、現行の最低3回の書き込みと、BLC1 10 µm／BLC2 5 µm の収束値がそろっていることを確認する。記録が不足・不整合なら resume を拒否し、表示された `ops.py rewind <run> --lane <lane> --step dc_ch_resi` を実行してから再開する。
+
 EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。fit 未実行や QA 未送信の段階は省略できない。その他の EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
 
 **QA PDF の送信失敗:** Hodo / DC / D5 は `qa_delivery_failed` の `EXIT_CHECK` で止まり、送信失敗を無視して自動続行しない。Slack 無効・未設定の明示的な skip は従来どおり。PDF だけ再送したい場合は `calibration/scripts/post_hodo_qa_slack.py` / `post_dc_qa_slack.py` / `post_d5_qa_slack.py` に対象の `--manifest` または `--pdf` を指定する（fit・パラメータ更新は行わない）。送信失敗前に較正パラメータが書かれている場合があるため、再計算と再送を区別して判断する。`continue` は今回の `qa_exec_id` に対する全 PDF の送信成功記録と sealed PDF のハッシュを確認してから許可する。保留を解除する再送には `--manifest` を使う（別の実行や `--pdf` だけの送信記録では解除しない）。manifest が無い生成失敗は Refit が必要。DC resi/reso の途中で送信が失敗したときは、その反復も止まる。
