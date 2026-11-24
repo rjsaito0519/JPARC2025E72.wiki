@@ -180,7 +180,7 @@ RUN:
 
 例: `./ops.py rewind 2170 --lane bcout --step dc_ch_resi` の後、`./ops.py resume 2170 --lane bcout --local`。D5の最初のpassからやり直す場合は `./ops.py rewind 2178 --lane d5 --step d5_pass --index 0` とする。この操作は指定段階以降の較正を再実行するため、パラメータが更新され、以前のQA・最終承認は新しい実行の承認として使えない。
 
-`dc_ch_resi` より先へ進む resume は、状態 JSON の `rc=0` だけでは判断しない。対象レーンの最新 resi pass 記録に、現行の最低3回の書き込みと、BLC1 10 µm／BLC2 5 µm の収束値がそろっていることを確認する。記録が不足・不整合なら resume を拒否し、表示された `ops.py rewind <run> --lane <lane> --step dc_ch_resi` を実行してから再開する。
+`dc_ch_resi` より先へ進む resume は、状態 JSON の `rc=0` だけでは判断しない。対象レーンの最新 resi pass 記録に、現行の最低3回の書き込みと、BLC1・BLC2 ともに 5 µm の収束値がそろっていることを確認する。記録が不足・不整合なら resume を拒否し、表示された `ops.py rewind <run> --lane <lane> --step dc_ch_resi` を実行してから再開する。
 
 EXIT_CHECK の Slack 通知には対象 lane と停止理由を表示する。`stale_input` は fit 前の停止なので、その回の QA PDF は未生成。Refit で decode からやり直せる。fit 未実行や QA 未送信の段階は省略できない。その他の EXIT_CHECK の「この段階を省略して次へ」は、その step を再実行せず次の step に進む操作であり、正常完了の承認とは異なる。
 
@@ -297,7 +297,7 @@ status botは現在のdispatch state・hold journal・approval journalとSlack�
 | 調査項目 | 確認・対応 | 残る制限 |
 |---|---|---|
 | DCGEOのdecode中変更 | BcIn・BcOutは同じrunの `DCGeomParam_runNNNNN_K` を更新し、D5もBLC1の補正で同じrunのDCGEOを使う。対象ログにはdecode入力変更による中止が複数laneで記録され、同runの別laneが補正を保存した時刻と重なっていた。decode準備からfit・更新までをrun単位の共有lockで直列化した。別runは並行できる。 | lockの効果はテストで確認したが、実データlaneを再実行してはいない。新旧コードが混在する間、古いプロセスはこのlockに参加しない。 |
-| resi再開判定 | 以前の通常resumeが古い `rc=0` だけを見て `dc_ch_resi` を飛ばす問題は `c16acdb` で修正済み。最新のresi pass記録が最低3回の書き込みとBLC1 10 µm／BLC2 5 µmを満たすか判定する。 | 記録が欠ける過去laneはresumeで自動補完せず、指定段階からのrewindが必要。 |
+| resi再開判定 | 以前の通常resumeが古い `rc=0` だけを見て `dc_ch_resi` を飛ばす問題は `c16acdb` で修正済み。最新のresi pass記録が最低3回の書き込みとBLC1・BLC2 ともに 5 µmを満たすか判定する。 | 記録が欠ける過去laneはresumeで自動補完せず、指定段階からのrewindが必要。 |
 | YAMLの同時書き込み | `167b306` でYAML更新を一時ファイルからのrenameに変更し、読み込み時の一時的な空・途中状態への再試行を追加した。 | 異常終了で残る一時ファイルの清掃と、同じ設定を複数プロセスが意味的に上書きする競合は別問題。 |
 | Slackの順序・承認状態 | PDF投稿は2回まで再試行し、成功後にのみ操作ボタンを出す。QA再送は封印済みPDFのみを投稿し、届いた後の判断ボタンは別投稿にする。親投稿の `chat.update` もPDF等と同じ共有送信lockに入れた。run/lane/stage/更新対象の表示とlane単位の承認経路は既存テストで確認した。 | 共有lockは同時送信を直列化するが、永続FIFOキューではなく送信の公平な順序を保証しない。Slack API自体が長時間失敗した場合は再試行上限後に要確認で停止する。 |
 | HodoグループとQA | 代表run指定時に結合ROOTを使う経路、代表run側への手直し設定、グループQAの表示を確認した。Slack QA captionへグループ名・結合ROOT・出力paramの代表runを追加した。fit失敗後も利用可能なQA生成・送信を試みる。 | 期待されたPDFの一部が欠落・古いままでも、新鮮なPDFがあればその分だけを明示的な「部分QA」としてまとめてSlackへ送り、欠落・古い図の名前を表示して要確認で止める。古い図を新しい結果として混ぜない。新鮮なPDFが1枚もない場合は既存PDFで代用せず、QA送信失敗として止めて操作ボタンを出さない。decode前の失敗などfit histogram自体がない場合、新しいQA図は作れない。 |
