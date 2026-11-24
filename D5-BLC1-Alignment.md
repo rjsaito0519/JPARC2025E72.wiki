@@ -31,7 +31,7 @@ cd -
 | `ref` | BLC1 の Res を ×1000 にした DCGEO のコピーと conf を tmp に作り、runlist 2 本（通常・BLC2 基準）を作って流すコマンドを表示。param/ は触らない |
 | `pos` | `d5_pos_review` で dy と s を測って表を出す。未収束 → BLC1a/b の Ofs に書く（DCGEO をバックアップしてから）。各周回で補正前のレイヤー別 residual QA（`d5_plane_resi_qa`）も生成・送信。収束 → 書かない。`--debug` は測るだけ |
 
-Ofs を書いた run は: BcIn を decode → residual fit/update → 未収束なら BcIn decode から反復し、収束後に次の D5 `ref` へ進む。内側の BLC1 反復上限は `iterate_d5_align.py --bcin-max-iter`（既定10）。CHECK / SETTLED / 上限到達では次の D5 周回へ進まない。補正値・許容値・既存の収束判定は変えない。
+位置補正を書いた run は、その更新後の DCGEO を使って BLC1 を再 decode し、residual fit/update を行う。BLC1 residual は 5 µm を収束値とし、各 D5 位置補正後の内側ループでは、最初の3回は収束値内でも Ofs を書いて毎回 decode し直す。3回の書き込み後の測定で収束を確認してから次の D5 `ref` へ進む。内側の BLC1 反復上限は `iterate_d5_align.py --bcin-max-iter`（既定10）。CHECK / SETTLED / 上限到達では次の D5 周回へ進まない。D5 位置合わせの許容幅は既定10 µmのままで、この変更では狭めない。
 
 `pos` は run ごとに、収束・書く・落ち着いた（基準の外のまま、3 回測って良くならないのが 2 回続く。|dy_a|・|dy_b|・|s| をそれぞれの許容で割った最大が前の回の 0.8 倍より小さくならない）に決める。落ち着いた run は書かずに止める（人が `d5_pos_review` の PDF を見る）。終わりのコードは、落ち着いた run があれば 3（ほかの run の Ofs を書いていても）、なければどれかの Ofs を書いたら 2、全部収束（または `--debug`）なら 0、失敗なら 1（[[DC-Calibration]] の resi・reso と同じ）。
 
