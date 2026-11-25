@@ -13,7 +13,7 @@ flowchart LR
 |---|---|
 | 反復の実行（Helix → 補正 → 次の map → Helix …） | `calibration/scripts/iterate_tpc_position.sh` |
 | 1 回分の補正を計算して新しい map を書く | `analysis/scripts/tpcpos/tpc_position_update.py` |
-| 評価（ビーム貫通の運動量、残差） | `analysis/scripts/tpcpos/tpcpos_iter_eval.py` |
+| 評価（ビーム貫通の運動量、残差） | `analysis/scripts/tpcpos/tpcpos_iter_eval.py`（残差は非重複 chunk でサンプリング。足りなければ全件を一度だけ、多ければ間隔を広げて間引き） |
 | Λ の質量（`HSFLDCALIB` を合わせる） | `analysis/scripts/tpcpos/tpcpos_lam_eval.py` |
 
 `iterate_tpc_position.sh` は、map ごとの Helix の DST を作る補助スクリプトを呼ぶ。これらはまだ myanalysis に入っておらず、`/group/had/sks/Users/sryuta/tmp/debug/tpcpos/` にある（[[TPC-Position-Known-Issues]]）:
