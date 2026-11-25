@@ -43,12 +43,6 @@ suffix は `<粒子>_<段>`。
 
 `run_hodo.py` / `run_dcprm.py` はこのリンク（`DATA_DIR/runXXXXX_Hodo.root` など）を入力にする。**リンクは最後に `create_runlist.py` を呼んだ段を指す**ので、fit の前に、その段で decode し終わっていることを確かめる。
 
-### conf・runlist の書き込み
-
-`create_runlist.py` はconfとrunlistの内容を同じディレクトリの一時ファイルに完成させてから置き換える。生成途中の空・部分ファイルをdecode側が読む状態を避ける。既存ファイルの権限は置き換え後も保つ。
-
-同じrun・mode・粒子のconfとrunlistは段階間で再利用される。通常の `calib.py` / `iterate_*` は、各段の `create_runlist` → decode → fitを順に実行する。同じrun・modeを手動で重ねて起動すると、原子的な置き換えだけでは「どの段の設定を読んだか」の競合までは防げないため、同じ対象の二重起動はしない。
-
 ## conf の param の決まり方
 
 conf がなければ run 番号に応じたテンプレート（`param/conf/` の `analyzer_e72_example1〜3.conf`）からコピーし、`create_runlist.py` を呼ぶたびに param の行を次の順で解決し直す。
