@@ -1,0 +1,11 @@
+# 較正レーンの安全な再開
+
+## 停止したcoordinatorから再開する
+
+複数レーンを含むcoordinatorが停止しているとき、全planned laneを指定した再開要求はcoordinator全体で処理します。保存済みのレーンは、それぞれの`session.yml`とstateに残るcheckpointから続け、承認済み・完了済みのレーンは再実行しません。stateがないレーンは、coordinator上でも`pending`（または未記録）と確認できる場合に限って最初から開始します。`running`・`held`、またはstateがないのに`stopped`と記録されたレーンがあれば、重複実行やcheckpointの取り違えを避けるため再開を止めます。レーンを一つだけ指定した場合は、そのレーンだけを再開します。
+
+レーンworkerの再開では、物理条件とstep列に保存済みのレーンsessionを使います。運用モードの`auto`だけは現在の親sessionから読み直します。これにより、親sessionの承認モードを子processへ反映しながら、粒子・force・local・step planは保存時の内容を維持します。
+
+## Slack承認に含めるQAの範囲
+
+承認subjectには、その承認で必須と定義されたQAだけを含めます。同じfamilyの任意QAや別chamberのQAが後から更新されても、承認対象レーンの入力・必須QA・scopeが変わらなければ承認は失効しません。保存済みsubject本文と当時のSHAが一致する旧記録に限り、正規化した必須scopeとの互換比較で維持します。本文がない、SHAが合わない、必須QAや対象scopeが変わった記録は互換扱いせず、再確認が必要です。

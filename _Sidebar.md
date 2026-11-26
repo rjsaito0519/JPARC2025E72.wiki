@@ -1,5 +1,7 @@
 **[[Home]]** · [[Setup]] · [[Decode-and-Runlist]] · [[Calibration-Automation]]
 
+較正運用: [[Calibration-Resume-Dispatch]]
+
 **較正**
 
 1. [[TDC-Window]]
