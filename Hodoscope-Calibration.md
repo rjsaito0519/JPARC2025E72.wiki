@@ -200,6 +200,8 @@ calibration/scripts/extra_hdphc_iter.py <run> [--kaon] [--ftof]   # 連鎖後に
 
 `calibration/hodo_fit_web/`（port **8767**、`hodo_fit_local.sh`）。time-window Web とは別。run 限定の条件は `OUTPUT_DIR/calib/runXXXXX/fit_overrides.json`（MIP 左端など）と `calib_locks`（較正値固定）。C++ は環境変数 `E72_FIT_OVERRIDE`（flat テキスト）を `ana_helper::hdprm_mip_left_override` が読む。`run_hodo` の HDPRM も同ファイルを渡す。画面で再 fit（既存 `*_HDPRM`）→ adopt（`update_param`）。較正値ロック中の key は `update_hdprm` がスキップ。channel 要確認は `/flag` → `channel_flags`。mode 切替（hdprm / t0 / hdphc / htofprm）あり。hdprm の MIP 左端対話は BH2/CVC/T1/SAC3 向け；t0/hdphc は表示・ロック・flag 中心（PHC の Web 再 fit 範囲は今後拡張）。
 
+2026-11-27追記: dispatchでは改善が落ち着くまでPHCラウンド間の承認待ちを挟まない。既存の品質基準では、比較候補が更新前より幅1%以上改善するか、主ピーク中心が0.05 ns以上0へ近づくことを実質的な改善とし、幅2%超の悪化は候補から除く。固定した比較対象で3回連続して有効な比較候補に実質的な改善が無ければ安定とし、その時点でQA確認を1回出す。無効・比較不能な回は「改善なし」の回数に含めない。安定後は「最良値を採用して終了」または「もう1回だけ回して再判定」を選び、後者では追加1回の後に必ず再確認する。上限10回に達しても安定条件を満たさない場合は自動完了にせず、人の確認を待つ。判定は品質基準上の安定であり、物理的に最適な補正の証明ではない。
+
 ## PHC を使うセグメント
 
 PHC の fit が使えないセグメントには、同じ検出器・同じ側の使えるセグメントの平均を書く。使えるかどうかの決め方:
