@@ -655,3 +655,30 @@ round 0–3でT1のPHC定数行は同じだった。analyzerのCTOFはBH2の補�
 グループ設定が重複して代表runの所属先を一意に決められない場合は処理を停止する。グループ結合ROOTがまだ作られていない場合は通常のrun単独ROOTへ黙ってfallbackせず、fitを開始しない。グループの手直しをする際は、非代表runではなく代表runを選ぶ。
 
 Webを開いたまま入力先が変わった場合、次の要求で現在のグループ入力へ追従する。実際の入力が変われば既存のfingerprint照合で古いFit成功記録・仮保存を失効させる。入力ファイルが同じまま表示用メタデータだけ変わった場合は、有効な調整を破棄しない。Python側の更新はWebサーバーの次回起動時に反映される。既存サーバーへ再接続するだけの経路では古いPythonが再利用されるため、サーバーを起動したPC端末で終了して起動し直すか、未使用の別ポートで新しく起動する。較正ジョブ自体の再起動は不要。
+
+
+## 検出器別HDPRMのWeb手直し（2026-11-28）
+
+PC側の ~/calib.sh を起動し、Slackの対象チャンネルのリンク、または入口の保存済み結果一覧から開く。画面上部の「検出器」「調整項目」で切り替える。同時描画は最大12チャンネルで、残りはページを送る。BH2 T0は従来どおり「校正段階」で切り替える。
+
+| 検出器 | 手直しできる項目 |
+|---|---|
+| BH2・T1・CVC・SAC3 | ADC MIP、TDC peak |
+| BHT | ToT peak、TDC peak |
+| BAC | ADC pedestal（PMT 0–3とSUM 4）、SUMのTDC peak |
+| KVC | ADC pedestal（a/b/c/d/S）、各segmentのSUM TDC peak |
+| SFV | TDC peak |
+
+TDC peakはraw TDC channel、T0 offsetはns。両者を取り違えない。TDCはGaussianのp0/p1/p2、その他はGaussianまたはLandau＋定数背景のp0/p1/p2/p3を調整する。平均値による採用は従来のADC MIPだけに対応する。範囲は右ドラッグ、初期値は細かいスライダーと数値入力で調整できる。ピークの縦点線は描画した曲線の最大位置を示す。
+
+BH2 ADCとT0は従来の保存済みヒストグラム／fitを表示する。その他のHDPRMは、保存済みQAの入力token・粒子・Hodoグループと現在の入力ROOTを照合し、その入力に保存済みの手直し条件または従来の自動fitを読み取り専用で適用して表示する。この再計算では較正定数やQA PDFを更新しない。表示には再計算であることを明記し、失敗したfitを成功した曲線として描かない。BAC/KVCはproductionと同じ全eventのヒストグラムを使う。
+
+Fitに成功 → このchを仮保存 → Write前の確認 → Write、の順で操作する。仮保存はrun・粒子・HDPRM段階で共通のため、KVCからBACへ切り替えても残る。触っていないチャンネルは保存しない。書き込む項目は fit_overrides.json の fit/検出器/hdprm/チャンネル/項目_fit/粒子。C++には fit_override_hdprm.txt と E72_HDPRM_FIT_OVERRIDE で渡す。既存のBH2 MIPとT0の形式は維持する。
+
+要確認で止まっている場合は、対象全チャンネルの成功した試fitを仮保存する。未知の要確認項目や人間が付けた未解決フラグは勝手に解除しない。Writeは成功した対象だけを「手直しして再fit」として解決し、同じHodoレーンのHDPRMを再実行する。productionで手直しfitが失敗した場合は、古い値を保持したまま成功扱いせず要確認に戻す。再実行後も新しいSlack QAの手動承認が必要。Writeだけで次の較正段階へは進まない。
+
+例: run2177のKVC TDCを直接開く場合
+
+    http://localhost:8767/?run=2177&particle=K&mode=hdprm&detector=KVC&quantity=tdc
+
+回帰テストは tests/test_hodo_tuning.py。実データの読み取り専用プレビュー記録は /group/had/sks/Users/sryuta/tmp/calib_web_detectors_20261128/ に保存した。Python変更を使うには ~/calib.sh を起動している端末で一度終了し、起動し直す。
