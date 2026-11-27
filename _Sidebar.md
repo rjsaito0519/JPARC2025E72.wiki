@@ -1,6 +1,7 @@
 **[[Home]]** · [[Setup]] · [[Decode-and-Runlist]] · [[Calibration-Automation]]
 
 較正運用: [[Calibration-Resume-Dispatch]]
+台帳同期: [[Run-Ledger-Sync]]
 
 **較正**
 
