@@ -1,5 +1,11 @@
 # 較正レーンの安全な再開
 
+## 停止要求後のcoordinator停止と明示再開（2026-11-27）
+
+coordinatorは親stateの`stop_requested`をlane状態の更新で消さず、停止要求を確認した後は新しいlane（D5を含む）を起動しません。親stateの更新と停止要求の書き込みは同じロックで直列化します。
+
+停止済みcoordinatorを利用者が明示的に`resume`した場合は、レーンstateと再開planを検証した後、親stateに残る前回の停止要求をロック下で解除してから再開します。新しい停止要求がその後に届けば、再開中coordinatorが再び検出して次のlaneを起動しません。この変更は実行中stepの停止方法や細粒度でないcoarse処理の中断性を変えません。
+
 ## 停止したcoordinatorから再開する
 
 複数レーンを含むcoordinatorが停止しているとき、全planned laneを指定した再開要求はcoordinator全体で処理します。保存済みのレーンは、それぞれの`session.yml`とstateに残るcheckpointから続け、承認済み・完了済みのレーンは再実行しません。stateがないレーンは、coordinator上でも`pending`（または未記録）と確認できる場合に限って最初から開始します。`running`・`held`、またはstateがないのに`stopped`と記録されたレーンがあれば、重複実行やcheckpointの取り違えを避けるため再開を止めます。レーンを一つだけ指定した場合は、そのレーンだけを再開します。
