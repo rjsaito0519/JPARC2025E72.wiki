@@ -94,6 +94,8 @@ python3 calibration/scripts/calib_dispatch.py status results/calib/run03774/cali
 
 **`--auto`:** session に `auto: true`。steps は粗いまま、**step_gate も副段階ゲートもスキップ**して一気に完走。
 
+calibration/caliblist/beam_2177_2180_hodo_group.yml は auto: false・local: true。Hodoは4 run共有、BcIn/BcOut/D5はrun別に実行し、各段階のQAを本人がSlackで確認する。既存autoセッションはYAMLだけを書き換えても切り替わらないため、稼働中の処理を正規に停止・終了確認してから、旧履歴を保存して承認ありのセッションを新しく作る。
+
 手書き YAML でも `hodo` / `dc_chamber` / `dc_resi` / `d5_align` と細かい名前の両方を受け付ける。状態は `OUTPUT_DIR/calib/runXXXXX/calib_dispatch_state.json`。`status` は step 開始で `running`、連鎖停止または `stop` で `stopped`、`EXIT_CHECK` または手動 `hold` で **`held`**、全完走で **`awaiting_final_approval`**、人間が `approve` すると **`approved`**。
 
 `dc_chamber`（粗い）は 1 chamber の全段階（t0→drift→resi→reso）。`local: true` を session に書くと各 iterate に `--local` が付く。
