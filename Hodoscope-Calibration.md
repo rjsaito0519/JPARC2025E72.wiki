@@ -760,3 +760,14 @@ run2177のKVC全40チャンネルで確認し、Landau Fitの34チャンネル�
 
 
 反映確認（2026-11-29）: 修正版の表示用実行ファイルを配置し、稼働中WebのHTTP応答でKVC ADC全40チャンネルが検証済み結果と一致することを確認しました。実際のWebをFirefoxで開き、seg0 Aの分布最大135,520 countsに対し曲線最大129,244.67 counts、ピーク点線123.912 ADCとなりました。現在はページ再読み込みで修正版を使用できます。較正本体の再開・承認・定数更新やWebプロセスの強制再起動は行っていません。反映前の仮保存は0件で、状態の控えは調査記録内に保持しています。
+
+
+### HodoとD5の並行実行時の入力監視（2026-11-29）
+
+Hodo decode中にD5がDCGEOを更新すると、Hodoが不要な設定変更として再decodeを繰り返し、上限到達でexit=1となる不具合を修正しました。run2177の共通Hodo入力作成では、run2179のdecodeが3回完走した後、DCGeomParam_run02177_Kの更新を理由にFit前で停止していました。ADCのFit曲線表示とは別の問題です。
+
+Hodoscopeの較正依存関係は、analyzerのUserHodoscope.ccにあるInitializeParameterFilesに合わせてUSER・HDPRM・HDPHCだけを監視します。decode中とFit直前の両方で同じ対象を使います。この3種類が変更されれば再decode・停止する既存の安全確認は維持し、無関係なDCGEO・DCTDC・DCDRFT・D5MTX・TPCPRMによってHodoを止めません。D5Trackingの監視対象は維持し、混在runlistでは各decodeの依存関係を合算します。未知の実行ファイルは従来の広い監視対象を維持します。
+
+停止した共通Hodoを再開するときは、代表run2177のhodoレーンだけを対象にします。例: python3 calibration/scripts/ops.py resume 2177 --lane hodo --local。保存済みの手直し条件からHDPRMを再実行し、以後のQAは引き続き手動承認します。再開は本番操作の承認後に行い、このコード修正だけでレーンを進めたり既存承認を変更したりしません。
+
+検証: 本番ログとanalyzerの初期化対象を照合し、実際の4runのrunlistを読み取り専用で確認しました。無関係なDC更新・必要なHodo更新・継続更新時の停止・混在runlist・D5/未知decoderの監視・Fit前のstale判定など、関連23テストが成功しました。既存の隔離Hodoチェーン試験は古いUSERテンプレート名を使っていたため、試験用ファイルだけを現行のexample/UserParam_e72_exampleに合わせました。本番テンプレートは変更していません。記録は /group/had/sks/Users/sryuta/tmp/calib_hodo_d5_dependency_20261129/ に保存しています。実ジョブによる並行再実行の確認は、再開後に別途行います。
