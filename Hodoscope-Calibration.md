@@ -771,3 +771,12 @@ Hodoscopeの較正依存関係は、analyzerのUserHodoscope.ccにあるInitiali
 停止した共通Hodoを再開するときは、代表run2177のhodoレーンだけを対象にします。例: python3 calibration/scripts/ops.py resume 2177 --lane hodo --local。保存済みの手直し条件からHDPRMを再実行し、以後のQAは引き続き手動承認します。再開は本番操作の承認後に行い、このコード修正だけでレーンを進めたり既存承認を変更したりしません。
 
 検証: 本番ログとanalyzerの初期化対象を照合し、実際の4runのrunlistを読み取り専用で確認しました。無関係なDC更新・必要なHodo更新・継続更新時の停止・混在runlist・D5/未知decoderの監視・Fit前のstale判定など、関連23テストが成功しました。既存の隔離Hodoチェーン試験は古いUSERテンプレート名を使っていたため、試験用ファイルだけを現行のexample/UserParam_e72_exampleに合わせました。本番テンプレートは変更していません。記録は /group/had/sks/Users/sryuta/tmp/calib_hodo_d5_dependency_20261129/ に保存しています。実ジョブによる並行再実行の確認は、再開後に別途行います。
+
+
+### 入力監視の再発防止・Web経路とYAML（2026-11-29）
+
+通常のHodo実行に加え、旧Hodo fit Webの再Fit関数とHTTPの再Fit操作も、共通のHODOSCOPE_PARAM_KEYS（USER・HDPRM・HDPHC）で入力を確認します。どの経路でも無関係なDC更新によってHodoを止めず、必要なHodo設定の更新は検出します。D5・DCの監視対象を緩める変更はありません。
+
+Fit前の入力確認がrunlistのDEFAULT.confを見落とす問題も修正しました。各RUNのconf指定を優先し、省略時はDEFAULTから継承します。相対パラメータパスは、そのdecodeを実行したrunlistのWORKDIRを基準に照合します。これにより、共通confをDEFAULTにまとめたりWORKDIRを変えたりした場合に、更新チェックが抜けることを防ぎます。従来のfind_conf_for_rootの戻り値とread_conf_paramsの既定呼び出しは維持します。
+
+検証は関連33テスト。YAMLのDEFAULT／個別指定の優先順位／WORKDIR／ROOT symlink／不正なDEFAULT、必要な設定更新時の確認、無関係なDC更新時に確認しないこと、旧Webの2経路、既存のdecode・D5・DC・Hodoチェーンを確認しました。実4runのrunlistについてもconfと3種類のHodoパラメータの解決先を読み取り専用で照合しました。記録は /group/had/sks/Users/sryuta/tmp/calib_dependency_guard_followup_20261129/ にあります。今回の確認のために較正を追加起動・再起動・承認していません。
