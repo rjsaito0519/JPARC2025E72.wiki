@@ -119,4 +119,10 @@ QAのみという設定はレーンsessionと状態の計画に保存する。�
 
 再確認の完了は、終了コードだけで判断しない。現在のROOT・定数とQA manifestが一致すること、seal済みPDFとSlack送信記録のshaが一致すること、未解決のmissing/unverified/チャンネルフラグがないことを確認する。最終承認前はサマリーも承認待ちであり、全完了にはしない。
 
-実装の回帰テストは tests/test_dc_qa_refresh.py と既存の承認再開・DC/D5検査・共有ロック・前提条件テストを合わせて60件成功。状態の書き込み失敗からの復元、古いsubjectの拒否、他レーン実行中の拒否、QA時にparameter更新を呼ばないこと、通常の分解能反復が変わらないことを含む。実行記録と退避はサーバーの /group/had/sks/Users/sryuta/tmp/calib_bcin_refresh_20261201/ に保存する。
+実装の回帰テストは tests/test_dc_qa_refresh.py と既存の承認再開・DC/D5検査・共有ロック・前提条件・承認対象・サマリー関連テストを合わせて177件成功。状態の書き込み失敗からの復元、古いsubjectの拒否、他レーン実行中の拒否、QA時にparameter更新を呼ばないこと、通常の分解能反復が変わらないことを含む。実行記録と退避はサーバーの /group/had/sks/Users/sryuta/tmp/calib_bcin_refresh_20261201/ に保存する。
+
+### 全体計画におけるchamber QAの照合
+
+BcIn/BcOut/D5を含む全体計画は、引き続きDCGEO全体のhashを承認対象に保持する。一方、各chamberのQAと現在定数の一致検査では、schema 1のchamber指紋がmanifestにあれば、当該chamberの現在行数・shaと照合する。BcInだけをD5で変更した結果、BcOut QAまで全ファイル差分で不一致になる誤検知を修正した。
+
+D5 QAは従来どおりDCGEO全体と照合する。chamber指紋の無い古いmanifestは全ファイル比較を維持し、対象chamberの変更・行数不一致・指紋欠落・ROOT版違いも引き続き拒否する。実データの2177–2180で、既存のHodo・BcOut・D5承認対象hashが変わらないことを確認した。2177の誤ったBcOut警告は解消し、まだ作り直していないBcInのROOT差分は隠さない。
