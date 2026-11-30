@@ -102,3 +102,21 @@ run2520 PiのBcOutでは、通常較正後に残るdrift length依存を私有�
 収束閾値はBcIn（BLC1）・BcOut（BLC2）とも5 µmとする。従来の改善率0.8、停滞判定、最大反復数は変えていない。5 µmはユーザーが選んだ判定値であり、物理的な残差の改善を保証するものではない。実データで使う際はQA PDFを確認する。
 
 実装は `calibration/scripts/calib_convergence.py` と `iterate_dc_resi.py`、`iterate_dc_chamber.py`、`update_param.py`。更新後のdecode・fitを繰り返すため、最低3回のOfs書き込みには最低4回のresidual fitが必要になる。既に `dc_ch_resi` を通過したレーンへこの新規則を遡及適用するかは、再開前に個別に判断する。D5内部のBLC1 residualは位置補正後に実行するため、最低3回のOfs書き込みを毎回適用する。
+
+## 承認後に定数・ROOTが変わった場合の最終QA再確認（2026-12-01）
+
+BcIn/BcOutの承認済み記録があっても、その後のD5位置合わせなどで現在のDCGEOやROOTが最終QAと一致しなくなることがある。サマリーの版違い表示を承認フラグだけで消さず、現在の定数によるdecodeと最終QAを作り直して確認する。
+
+~~~bash
+python3 calibration/scripts/ops.py refresh-qa 2177 --lane bcin --local
+~~~
+
+対象は、保存済み計画の最後が dc_reso で、処理完了済みのBcIn/BcOutレーン。親sessionは auto: false が必要。実行直前と状態ロック取得後に現在のQA subjectを照合し、他レーンやcoordinatorが実行中・保留中なら開始しない。--subject-sha を指定すると指定版との一致も要求する。--dry は設定・承認・状態を変更しない。
+
+元のレーン状態・承認とsession YAMLを lanes/<lane>/rewind_history/ に退避し、最後の dc_reso だけを未完了に戻す。runlist/confを再生成し、現在の定数でdecodeした後、既存の run_dcprm.py ... reso --qa-only でpull QAを作成する。Ofs・Res・DCTDC・DCDRFTを書き換える反復は行わない。従来の通常較正の挙動は変えない。
+
+QAのみという設定はレーンsessionと状態の計画に保存する。停止後のresumeや手直しによる再実行でも、この設定を引き継ぐ。設定・状態の更新失敗時は元の承認と設定を復元する。古いSlack操作を失効させ、新しいPDFをseal・送信したうえで最終承認を待つ。CLIを実行しただけで再承認はしない。Slack上でも「最終QAの再確認（定数更新なし）」「確認対象」と表示する。
+
+再確認の完了は、終了コードだけで判断しない。現在のROOT・定数とQA manifestが一致すること、seal済みPDFとSlack送信記録のshaが一致すること、未解決のmissing/unverified/チャンネルフラグがないことを確認する。最終承認前はサマリーも承認待ちであり、全完了にはしない。
+
+実装の回帰テストは tests/test_dc_qa_refresh.py と既存の承認再開・DC/D5検査・共有ロック・前提条件テストを合わせて60件成功。状態の書き込み失敗からの復元、古いsubjectの拒否、他レーン実行中の拒否、QA時にparameter更新を呼ばないこと、通常の分解能反復が変わらないことを含む。実行記録と退避はサーバーの /group/had/sks/Users/sryuta/tmp/calib_bcin_refresh_20261201/ に保存する。
