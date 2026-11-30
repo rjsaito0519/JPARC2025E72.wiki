@@ -828,3 +828,19 @@ Slackには例えば「BTOF: 第3ラウンド」「T1: 更新前の値を維持�
 関連143テストで独立選択、T1だけの差し戻し、BTOF不一致時のQAと停止、欠損・入力変更・snapshot破損・数値異常、Slack/PDF表示、従来経路を確認しました。古い試験fixtureのgroup未指定と戻り値の期待値が現行interfaceからずれていた6失敗は、修正前のsourceでも再現を確認してfixtureを更新しています。旧version 1/2、--ftof、明示的なadopt Nによる全体snapshotの指定は従来どおりです。HTOF・KVCのPHCへ適用する変更は含めません。
 
 実験用の定数・ROOT・数値・比較図PDFと検証記録は /group/had/sks/Users/sryuta/tmp/calib_phc_independent_20261201/ にあります。実験では承認済みの本番定数・状態・summaryを変更していません。保存済みの承認を新方式の採用と読み替えず、本番でこの組み合わせを採用するときは採用段階を再実行し、新しいQAを確認・承認してください。
+
+
+### 承認済みHodoの採用段階だけを再実行する（2026-12-01）
+
+既に承認したHodoを新しい採用方法で見直す場合、既存の承認を新しい定数へ引き継ぎません。ops.py rewindに--reopen-completedと現在の最終QAの--subject-shaを明示すると、対象レーンの状態・承認をrewind_historyへ保存し、その承認を取り消して指定段階を停止状態へ戻します。SHAは現在の承認対象と一致する必要があり、state lock取得後にも再確認します。他レーンやcoordinatorが稼働・確認待ちなら拒否します。通常のrewindは、明示指定なしに完了・承認済みのレーンを開き直しません。
+
+run2177の保存計画では、最後のhodo_hdphc_adoptはindex 12です。保存済み最終QAの対象SHAを確認してから、次の順で操作します。indexは0始まりの保存計画の位置なので、他のrun・別計画へそのまま流用しないでください。
+
+~~~sh
+python3 calibration/scripts/ops.py rewind 2177 --lane hodo --step hodo_hdphc_adopt --index 12 --reopen-completed --subject-sha <現在の最終QAの対象SHA>
+python3 calibration/scripts/ops.py resume 2177 --lane hodo --local
+~~~
+
+rewindは再実行の準備だけを行い、resumeまでdecodeしません。今回は共有Hodoの代表run2177だけを対象にし、2177〜2180の共通入力を再decodeします。HDPRM・T0とPHC第0〜10ラウンドの記録、BcIn・BcOut・D5の承認を維持します。新しいQAと承認対象を作り、auto:falseのままSlackの最終承認を待ちます。反復を初めから回し直す操作ではありません。
+
+関連153テストで、明示指定・SHAなし・古いSHA・lock前後の変更・稼働中の別レーンを拒否すること、承認を含む旧状態の退避、対象レーンだけの再開、旧rewind経路と独立PHC採用を確認しました。操作・検証記録は /group/had/sks/Users/sryuta/tmp/calib_phc_apply_2177_20261201/ に保存しています。
