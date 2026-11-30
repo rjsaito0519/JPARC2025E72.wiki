@@ -352,3 +352,19 @@ D5の最後の周回が成功したら、直接最終QAの「承認して完了�
 Slackのretry/proceedとcalib.pyの「続きから」は、判断を記録した後の実際の確認待ち状態を使います。同一ホストで終了を確認したworkerを古いgate_waiterフラグだけで稼働中と見なさず、利用者が指定したレーンを再開します。稼働中のworkerと別ノードの確認未了workerには追加workerを重ねません。手動承認とQAの世代照合は維持します。
 
 検証は外部通信を遮断した関連196件、Firefoxでの接続障害・Write応答欠落・再接続、隔離した実Fit/パラメータ更新/PDFから新しい手動QAまでの通し試験で行いました。本番runの自動承認・パラメータ採用は行っていません。
+
+## 2208–2213: Hodo共有と短時間runの参照（2026-12-01）
+
+calibration/caliblist/beam_2208_2213_hodo_group.yml は、Hodoを6 run共有、代表2208として実行する。2209も合算に含む。BcIn/BcOut/D5を個別に処理するのは2208・2210・2211・2212・2213の5 runで、2209だけd5: falseにして独立DC・D5ジョブを起動しない。auto: false、local: true、較正窓kaon、ビームkaon、運動量0.735 GeV/c、電荷-1。PHC上限10回・通常反復上限10回を保存している。
+
+~~~bash
+python3 calibration/scripts/calib.py --list calibration/caliblist/beam_2208_2213_hodo_group.yml --local
+~~~
+
+新規UserParamはテンプレートから作るので、HodoはまずTDC窓用のdecodeを行い、代表2208で人が窓を設定してから再実行する。Web画面の共有窓保存は6 runへ同じTDCキーだけを反映する。手動の保留・停止は自動で解除しない。
+
+今回の監視はサーバーの /group/had/sks/Users/sryuta/tmp/calib_2208_2213_20261201/watch_calibration_batch.py。開始時は元データがHSM上のH状態で、runmanagerがread要求を出して読出しを待っていた。2209もHodo用に先行読出しを要求した。計算レーンがrunningと表示されても、分割ジョブ開始前のstaging待ちを含む。
+
+監視は手動承認を代行しない。D5承認後にBcIn最終QAだけが古くなったときは、現在の対象pinを指定して ops.py refresh-qa を1回実行し、新しいPDFと手動承認を待つ。その他の失敗・保留・停止を勝手にcontinueしない。2208の承認が揃った後に2209参照設定を準備する。全体完了または72時間で監視を終え、シートは状態遷移時の通常同期だけを使う。
+
+参照処理は [[DC-Calibration]]、共有TDC窓は [[TDC-Window]]、状態表示は [[Run-Ledger]] を参照。設定・source・監視状態・テスト記録は上記案件ディレクトリに保存する。ソースの関連テスト233件と、監視が未承認の処理を進めない3ケース、ブラウザーJavaScriptの構文を確認した。
