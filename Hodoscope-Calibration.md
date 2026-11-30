@@ -844,3 +844,8 @@ python3 calibration/scripts/ops.py resume 2177 --lane hodo --local
 rewindは再実行の準備だけを行い、resumeまでdecodeしません。今回は共有Hodoの代表run2177だけを対象にし、2177〜2180の共通入力を再decodeします。HDPRM・T0とPHC第0〜10ラウンドの記録、BcIn・BcOut・D5の承認を維持します。新しいQAと承認対象を作り、auto:falseのままSlackの最終承認を待ちます。反復を初めから回し直す操作ではありません。
 
 関連153テストで、明示指定・SHAなし・古いSHA・lock前後の変更・稼働中の別レーンを拒否すること、承認を含む旧状態の退避、対象レーンだけの再開、旧rewind経路と独立PHC採用を確認しました。操作・検証記録は /group/had/sks/Users/sryuta/tmp/calib_phc_apply_2177_20261201/ に保存しています。
+
+
+実行結果（2026-12-01）: run2177を代表とする2177〜2180の共通Hodoで、最終採用段階だけを--localで再実行し、exit=0で完了しました。BTOFは第3ラウンド、T1は初期定数維持です。4run結合後のBTOF profile・segment・時刻情報は保存済み第3ラウンドと完全一致しました。BTOFのhalf68は初期0.61679→0.47953 ns、中央値−0.00500 ns、総fill 4,440,694で、raw入力条件の一致も確認しました。
+
+新しいrun02177_hodo_hdphc_K.pdfは81ページで、採用内訳を説明する2ページ目を画像として目視確認し、sealed PDFのhashとSlackの送信記録を照合しました。最終状態は手動承認待ちです。HDPRM、PHC反復journal、2177〜2180のBcIn・BcOut・D5の承認は変更していません。T1はBH2基準変更の影響を受け、最終中央値−0.72974 ns、half68は未評価として別に記録しています。判定・PDF確認・操作履歴の詳細は上記作業ディレクトリのfinal_review.jsonとfinal_cover_visual_review.jsonにあります。
