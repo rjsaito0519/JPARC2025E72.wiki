@@ -162,3 +162,15 @@ python3 calibration/scripts/prepare_calib_reference.py 2209 --source 2208 --kaon
 予定・準備記録は results/calib/run02209/calibration_reference.json。承認対象のpin、実際のconf/runlist/USER/定数/行列のhashを保持し、準備前後で入力を再照合する。読み取り時も現在の参照元承認と設定の結びつきを確認し、設定の欠落や変更を承認済み扱いにしない。生成したconfを後から --ref なしで置き換えた場合も再照合が必要になる。
 
 Run Ledgerは「参照元の承認・設定待ち」「承認済み値を参照（run02208）」「参照値の版不一致・要確認」を区別し、完了記録にも「参照値使用」と残す。参照先で独立に較正した結果とは表示を分ける。対応する実レーンがある場合は、そのレーン状態を優先する。詳細は [[Run-Ledger]]。
+
+## 初回driftファイルの片側欠落と空入力の検出（2026-12-01）
+
+BcIn/BcOutでrun専用DCDRFTがないとき、初回decodeは両chamberを含むexampleを読んでいたが、最初のdrift更新が片側だけの新規ROOTを作る経路があった。後続decodeはこの不完全なrun専用ROOTを優先し、他方のdrift hitが空になる。2212ではraw TDCに十分なhitがありながらBcOutの全粒子DriftTimeが空で、専用DCDRFTにはBLC1の48 graphのみ存在した。Hodoの窓設定とは別の初期化バグである。
+
+create_runlistは最初のDC decode前に両chamberを含むexampleをrun専用DCDRFTへコピーし、同じファイルをdecode・更新に使う。既存ファイルと明示的な--refは上書きしない。過去に片側だけになったファイルを、この初期化処理が勝手に置き換えることもない。
+
+BLC_DRFTは全48 graphの点数・有限性・時間順序・単調性を検査してから定数ファイルを開く。空または無効な面があればrc=3、定数不変のCHECKとし、利用できるPDFを閉じて残す。Slackには「入力不正・定数未更新」と示し、Continueでは進めない。窓・入力補正の原因を直し、decodeからRefitする。QAの再送だけで解除できない。
+
+隔離したC++試験で、正常入力と片側wire半面の低統計fallbackは旧版とgraph座標が完全一致した。空入力と一部空面では定数ファイルのbyte不変、rc=3、PDF生成を確認した。通常の較正方法を変更する修正ではない。関連Python回帰テストと本番CMakeビルドも実施した。
+
+既存の2208・2211・2212・2213向けには、現在の48 graphを保持し、欠けた48 graphだけをexampleから補う復旧候補をサーバーの案件ディレクトリに用意した。まだ実ファイルへ適用していない。再開時は原本hashを再確認・退避してから補い、停止したDCレーンを通常のops.py rewindで最初のdc_t0へ戻して、新しいdecodeでQAを作り直す。停止中の成功rcだけを見てdriftの次へ進めない。Hodoも共有窓によるdecodeから再開し、承認は手動のままとする。
