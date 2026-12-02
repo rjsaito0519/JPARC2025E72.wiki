@@ -368,3 +368,30 @@ python3 calibration/scripts/calib.py --list calibration/caliblist/beam_2208_2213
 監視は手動承認を代行しない。D5承認後にBcIn最終QAだけが古くなったときは、現在の対象pinを指定して ops.py refresh-qa を1回実行し、新しいPDFと手動承認を待つ。その他の失敗・保留・停止を勝手にcontinueしない。2208の承認が揃った後に2209参照設定を準備する。全体完了または72時間で監視を終え、シートは状態遷移時の通常同期だけを使う。
 
 参照処理は [[DC-Calibration]]、共有TDC窓は [[TDC-Window]]、状態表示は [[Run-Ledger]] を参照。設定・source・監視状態・テスト記録は上記案件ディレクトリに保存する。ソースの関連テスト233件と、監視が未承認の処理を進めない3ケース、ブラウザーJavaScriptの構文を確認した。
+
+## ノード応答停止からの引き継ぎ（2026-12-03）
+
+SSH不可やheartbeat切れだけで、ワーカーの死亡・較正完了を自動判定しない。通常は旧ワーカーの停止確認後にresumeする。ノード停止と仮定して先へ進む必要がある場合は、操作する人が明示的にrecoverを選ぶ。これは「死亡確認済み」とは別の記録として残す。
+
+~~~bash
+python3 calibration/scripts/ops.py stop 2208 --lane hodo
+python3 calibration/scripts/ops.py status 2208 --lane hodo
+# statusのworker inspectionからowner_shaと旧hostを照合する
+python3 calibration/scripts/ops.py recover 2208 --lane hodo \
+  --from-host cw08 --owner-sha OWNER_SHA \
+  --assume-host-down --reason "cw08停止を仮定して引き継ぐ" \
+  --retire-job-dir /group/had/sks/Users/sryuta/tmp/runmanager_local/OLD_ATTEMPT \
+  --resume-after-recovery --local
+~~~
+
+recoverは停止要求、旧hostとownerの指紋、120秒以上古いheartbeat、保存済みplan、他レーンの状態を検査する。状態・heartbeat・定数のhash・判断理由は対象レーンのrecovery_historyへ退避する。使用中の定数ロック、未完了のROOT結合、対象外の試行ディレクトリは強制的に通さない。旧hostのPIDを新hostの /proc で調べて死亡確認に代える操作も拒否する。
+
+旧試行のenv.shは権限を絞って退避し、その試行から新しいジョブや結合を起動できないようにする。新ワーカーは世代ごとの実行権と排他ロックを持ち、失効した世代からのコマンド・定数更新・状態更新・グループ状態更新を拒否する。heartbeatと状態の控えも実行ごとに分け、旧形式ワーカーが共通状態を上書きしても現在世代の控えを優先する。
+
+decodeのROOT出力は試行ごとの領域に分離し、成功と入力定数の一致を確認した現在世代だけが通常の出力先へ公開する。Hodoグループの結合も公開前に世代を照合する。通常のデータリンクはstageのパスを保持し、再実行後に古いROOTへ固定されない。試行別ROOTは監査・再現用に残るため、容量整理時は承認・QA・参照の使用状況を確認して対象を選ぶ。
+
+PHCは「補正更新済み、評価用decode未完了」で中断する場合がある。この場合、更新途中の定数を保存し、journalとhashが一致する直前の評価済みroundを出発点に中断roundをやり直す。同じ補正を二度重ねない。中断roundにすでにscoreがある場合は自動的に再計算せず、確認を求める。テンプレートへの初期化や承認の自動代行は行わない。
+
+今回の2208–2213共有Hodoは、cw08停止を仮定するユーザー指定によりcw06へ引き継いだ。未評価の第4round定数を退避し、第3roundから第4roundを再実行。cw03/cw08を除いた5ノードで分割decodeが進み、最終QAのSlack送信まで完了した。その後cw08へ再接続し、boot IDの変更と旧PIDの消失から再起動・旧処理終了も確認した。判断時の「停止仮定」の記録は書き換えず、後日の確認を別記録に保存している。
+
+旧バージョンや直接起動したnative処理は新しい世代確認を持たないため、停止仮定の引き継ぎは明示的な運用判断である。SSH不通だけで常時自動切替する機能ではない。関連348件の回帰テストに加え、cw06での実ジョブ進行、独立した出力ROOT、Slackボット・監視、最終QA送信を確認した。
