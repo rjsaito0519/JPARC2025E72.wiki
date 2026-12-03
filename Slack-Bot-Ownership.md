@@ -1,0 +1,7 @@
+# Slack botの所有権喪失時の停止
+
+Slack botは共有heartbeatの所有tokenと、起動時に取得したプロセス間lockで1プロセスに限定する。heartbeatのtokenが自分のtokenと違う、または読めない場合は所有権を失ったものとして扱う。
+
+旧botは次のheartbeat周期を待たずに所有権喪失を記録し、heartbeat threadを止める。Socket Modeへの新規接続・受信操作は入口middlewareで遮断し、操作dispatch直前にも所有権を確認する。status loopもSlack更新直前に確認し、所有権を確認できなければ終了する。メインloopはSocket Mode接続を閉じ、status loopとlockを解放して終了する。
+
+この処理はstale判定や自動takeoverを行わず、共有lockファイルも削除しない。稼働状態が不明ならfail closedとし、担当者が旧botの状態を確認した上で通常の再起動手順を使う。token不一致を検出するテストは、操作dispatch・status更新・新しいSocket Mode接続へ到達しないことと、接続を閉じてプロセスlockを解放することを確認する。
