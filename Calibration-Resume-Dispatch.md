@@ -42,4 +42,4 @@ heartbeatが古くても永続ロックが保持されていれば、新しいbo
 
 さらに、同じrunの稼働laneがD5だけで、そのownerとheartbeatが現在も有効であること、HodoとD5のparameter pathが重ならないこと、Hodo groupの全member用UserParamが既に存在することを確認します。Hodoのexecution leaseは確認後すぐ解放せず、状態を履歴へ保存してHDPRM先頭へ更新するまで保持します。条件を確認できない場合は巻き戻さず、既存laneを停止してから通常の手順を使います。
 
-Web手直し画面は、異なる新generationの稼働、または対象段階のrc=0でhold IDがある確認待ちを確認できた場合に限り、旧generationの失敗表示を「置き換え済み」の履歴へ移します。新generationが停止または失敗している場合は現在の停止・失敗を表示し、古い失敗で隠しません。手直し設定を直接消すことはありません。関連回帰は `tests/test_hodo_rewind_with_d5.py` と `tests/test_mip_web.py` です。
+Web手直し画面は、旧Web jobに記録されたworkerの実行IDと、現在のlane stateの `worker_execution.execution_id` が異なり、新しい実行が稼働中または対象段階のrc=0・hold ID付きで確認待ちになった場合に限り、旧失敗表示を「置き換え済み」の履歴へ移します。新しい実行が停止または失敗している場合は現在の停止・失敗を表示し、古い失敗で隠しません。手直し設定を直接消すことはありません。関連回帰は `tests/test_hodo_rewind_with_d5.py` と `tests/test_mip_web.py` です。
