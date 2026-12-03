@@ -35,3 +35,11 @@ heartbeatが古くても永続ロックが保持されていれば、新しいbo
 `instance.lock` はプロセス終了後も残る空のロックファイルです。ロックはOSが解放するため、このファイル自体を削除してはいけません。既存のtmux sessionが見つかった場合も、起動処理はそれを強制終了・置換せず失敗します。stale heartbeatだけを理由に既存プロセスをkillしません。
 
 この変更より前に起動したbotは永続ロックを保持しないため、更新時には運用担当者が旧botを確認して停止し、新コードで一つだけ起動する必要があります。旧ノードのプロセス確認や停止はそのノードを担当する運用者が行い、別ノードへのSSHやSlackへの試験投稿で確認しません。関連する隔離テストは `tests/test_slack_bot_ensure.py` と `tests/test_slack_bot_single_instance.py` です。これらは同一ノード上の別プロセス間ロックを確認します。ノード間のGPFSロック挙動と実botのSocket Mode接続は、旧botを運用者が停止した後の通常起動で別途確認します。
+
+## 2026-12-04 追記: 停止HodoだけをHDPRM先頭へ戻す場合
+
+同じrunのD5が動作中でもHodoを先頭からやり直す必要がある場合は、通常の `ops.py rewind <run> --lane hodo --step hodo_hdprm` を使います。この併存を許すのは、Hodoが停止済みで実worker・heartbeat・gate waiterが終了し、対象Hodo実行のleaseを取得できた場合だけです。巻戻し先は `hodo_hdprm` のindex 0に限定します。PHC/T0など別段階や、DC/D5 laneの巻戻しはこの例外を使えません。
+
+さらに、同じrunの稼働laneがD5だけで、そのownerとheartbeatが現在も有効であること、HodoとD5のparameter pathが重ならないこと、Hodo groupの全member用UserParamが既に存在することを確認します。Hodoのexecution leaseは確認後すぐ解放せず、状態を履歴へ保存してHDPRM先頭へ更新するまで保持します。条件を確認できない場合は巻き戻さず、既存laneを停止してから通常の手順を使います。
+
+Web手直し画面は、異なる新generationの稼働、または対象段階のrc=0でhold IDがある確認待ちを確認できた場合に限り、旧generationの失敗表示を「置き換え済み」の履歴へ移します。新generationが停止または失敗している場合は現在の停止・失敗を表示し、古い失敗で隠しません。手直し設定を直接消すことはありません。関連回帰は `tests/test_hodo_rewind_with_d5.py` と `tests/test_mip_web.py` です。
