@@ -7,6 +7,7 @@
 
 1. [[TDC-Window]]
 2. [[Hodoscope-Calibration]]
+   - [[Hodo-MIP-Statistics]]
    - [[HTOF-Calibration]]
 3. [[DC-Calibration]]
 4. [[D5]]
