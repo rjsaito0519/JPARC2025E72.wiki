@@ -43,3 +43,10 @@ heartbeatが古くても永続ロックが保持されていれば、新しいbo
 さらに、同じrunの稼働laneがD5だけで、そのownerとheartbeatが現在も有効であること、HodoとD5のparameter pathが重ならないこと、Hodo groupの全member用UserParamが既に存在することを確認します。Hodoのexecution leaseは確認後すぐ解放せず、状態を履歴へ保存してHDPRM先頭へ更新するまで保持します。条件を確認できない場合は巻き戻さず、既存laneを停止してから通常の手順を使います。
 
 Web手直し画面は、旧Web jobに記録されたworkerの実行IDと、現在のlane stateの `worker_execution.execution_id` が異なり、新しい実行が稼働中または対象段階のrc=0・hold ID付きで確認待ちになった場合に限り、旧失敗表示を「置き換え済み」の履歴へ移します。新しい実行が停止または失敗している場合は現在の停止・失敗を表示し、古い失敗で隠しません。手直し設定を直接消すことはありません。関連回帰は `tests/test_hodo_rewind_with_d5.py` と `tests/test_mip_web.py` です。
+
+
+## 成功step直後に停止した手動laneの再開
+
+手動モードでstepがrc=0の直後に停止した場合、停止は次stepへのユーザーContinueを意味しません。resumeは保存済みplanと既存の`should_gate_after_step`条件を確認し、確認gateが必要なstepなら同じstepから再実行して、新しいQAと承認待ちを作ります。明示Continue済みのstepは次へ進み、`auto:true`も従来どおりgateを挟みません。PHCは収束・追加確認の判定、D5は既存の収束marker条件を使うため、未収束の反復は従来どおり続きます。
+
+この扱いはstopped/rc=0だけで完了や承認へ進むことを防ぎます。resumeの前にlaneの実worker/leaseと共有パラメータ状態を既存の正規guardで確認してください。`tests/test_resume_manual_gate_safety.py`はholdなし停止、step_gate上のStop、明示Continue、auto、PHC収束前後、D5収束前後を確認します。holdに保存された`step`と`index`が停止stateの現在step/indexに一致しない場合、そのdecisionは古い記録として再開判定に使いません。現在stepのContinueが存在しないため、通常のmanual gate条件に従って同じstepを再実行します。また、現在step/indexに一致する明示的な`step_gate` Stopは、HDPHCの未収束判定より優先し、manual再開で同じroundを再評価します。autoと明示Continueは従来どおり次へ進みます。
