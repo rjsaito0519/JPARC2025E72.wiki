@@ -22,6 +22,6 @@ GoogleはSheets APIに対し、1ユーザー・1プロジェクトあたりread/
 
 ## 出力先切断と成功記録
 
-Sheetsへの書き込みとreadbackが成功した後のコンソール表示が`BrokenPipeError`になると、同期全体が失敗したように扱われ、pendingが残る場合があります。コンソール出力は同期結果を左右しないよう安全に処理し、readback成功時の`last_publish.json`と`last_publish_success.json`を成功のまま保ちます。Sheets自体の書き込み・readbackが失敗した場合は従来どおりpendingを残し、後続の通常同期で再試行します。
+Sheetsへの書き込みとreadbackが成功した後のコンソール表示が`BrokenPipeError`になると、同期全体が失敗したように扱われ、pendingが残る場合があります。コンソール出力はその場でflushし、切断を検出した標準出力・標準エラーを安全なsinkへ向けて終了時の再flushも防ぎます。readback成功時の`last_publish.json`と`last_publish_success.json`は成功のまま保ちます。Sheets自体の書き込み・readbackが失敗した場合は従来どおりpendingを残し、後続の通常同期で再試行します。
 
 キューの状態を確認するときは、`last_publish.json`だけでなく`last_publish_success.json`、pending queue、実際のSheets readbackを合わせて見ます。成功receiptがある一方で最新attempt記録が失敗を示す場合、出力経路などSheets以外の失敗を確認し、較正状態や承認状態を推測で変更しません。
