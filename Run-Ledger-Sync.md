@@ -25,3 +25,7 @@ GoogleはSheets APIに対し、1ユーザー・1プロジェクトあたりread/
 Sheetsへの書き込みとreadbackが成功した後のコンソール表示が`BrokenPipeError`になると、同期全体が失敗したように扱われ、pendingが残る場合があります。コンソール出力はその場でflushし、切断を検出した標準出力・標準エラーを安全なsinkへ向けて終了時の再flushも防ぎます。readback成功時の`last_publish.json`と`last_publish_success.json`は成功のまま保ちます。Sheets自体の書き込み・readbackが失敗した場合は従来どおりpendingを残し、後続の通常同期で再試行します。
 
 キューの状態を確認するときは、`last_publish.json`だけでなく`last_publish_success.json`、pending queue、実際のSheets readbackを合わせて見ます。成功receiptがある一方で最新attempt記録が失敗を示す場合、出力経路などSheets以外の失敗を確認し、較正状態や承認状態を推測で変更しません。 回帰テストではfake Sheets clientを使い、バッファ付き子プロセスのstdout pipeをreadback後に閉じて、終了コード0・成功receipt・pending消去を確認します。
+
+### 使用不可のrunを区別する
+
+人用の「タグ」に「使用不可」を独立したタグとして付けると、run_key・run番号・タイトルが「データなし」と同じ濃い灰色になります（複数タグは ; 区切り）。データが存在してもevent slip等で使わないrunを、データなしと混同せず表示できます。タグの色は表示用であり、較正対象からの除外はcaliblistでも行います。自動同期は人用のメモ・タグを変更しません。
