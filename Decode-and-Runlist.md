@@ -85,3 +85,10 @@ conf がなければ run 番号に応じたテンプレート（`param/conf/` �
 `common.lib.decode_run.run_decode` は、myrun開始前と終了後にrunlist・conf・可変の校正設定（USER、HDPRM、HDPHC、DCGEO、DCTDC、DCDRFT、D5MTX、TPCPRM）のSHA-256を比較する。RUN entryにconfが無い場合はDEFAULTのconfを使う。生成ROOTが新しくstatがDONEでも、前後で設定内容が変わっていればFitへ渡さず、最大2回decodeし直す。3回とも設定が変わった場合は停止し、そのROOTで校正パラメータを更新しない。
 
 並列laneで片方が設定を更新している間は、再decodeの警告が出ることがある。時刻だけでは検出できない「設定更新後にmergeが完了したROOT」も、この前後比較で検査する。dry-runでは設定の読込・ジョブ起動を行わない。回帰テストは `tests/test_decode_input_changes.py`。
+
+## 現行テンプレートと run 別 DCGEO（2026-12-11 追記）
+
+`create_runlist.py` は `param/<項目>/example/` を優先して雛形に使う。このため、run 別 DCGEO を初期化するときは `param/DCGEO/example/DCGeomParam_e72_example` を元にし、HypTPC の RA2=-0.654° を引き継ぐ。conf へ書く参照先も `param/DCGEO/example/...` の形にする。
+
+磁場off の設定は conf の `HSFLDHALL: 0.0` を明示する。磁場on の値を `--ref` から継承した後でも、off 指定が優先される。既存の run 別 conf は生成器が上書きしないため、作業前に参照行を確認する。
+

@@ -132,3 +132,10 @@ CoBo の phase（aty 3）と CoBo ごとの一律の時間のずれは run ご�
 - K の組は、位相の段の位置が土台と違う CoBo がある（CoBo 3・4 で t_s ≈ 20–23 ns）。ガードが外したら、同じ組の前の fit と合っているかを見て、手で通す。位相を反映する前の helix を使って AsAd offset も fit する場合は、上の式で同じ CoBo の位相成分を差し引く。位相反映後に helix を作り直した場合は、その新しい ROOT で `offset --mode trk --common` を測る。古い ROOT の生の offset を位相補正後の param にそのまま重ねない。
 - 確かめ方: 全統計の helix で `phase --mode trk --rebin 2 --debug` と `offset --mode trk --common --debug`（param を書かない）。2026-11-04 の π の組では、A はどの CoBo も約 −80 ns、c0 は 2 ns 以内、AsAd の残りは大半が 1.3 ns 以内（約 0.07 mm）。10 万事象の run ごとの A（−78〜−86 ns）の差は fit の揺れだった。
 - 終わったら、`analyzer_runNNNNN_dst_tpchelix.conf` の TPCPRM を run ごとのファイルに替えてから helix を作る（conf を替える前に退避する）。
+
+## 新しい TPCHelix conf の既定値（2026-12-11 追記）
+
+`dst_create_runlist.py` で新しい TPCHelix 系 conf を作る場合、共通 TPCPRM は `TPCParam_e72_example`、TPCPOS は `TPCPositionCorrectionMap_e72_1`、DCGEO は RA2=-0.654° の `param/DCGEO/example/DCGeomParam_e72_example` を使う。HS 磁場は `HSFLDCALIB: 1.0051` と `SHSMAPSCALE: 1.0183` を組にする。run 別 TPCPRM が既存confで選ばれていればそれを優先し、複数の異なる参照があって一意に決まらない場合は自動選択しない。
+
+磁場off の新規confを作るときは `dst_create_runlist.py --field-off ...` を指定する。これは新しく作るconfの `HSFLDHALL: 0.0` を強制し、`--ref` から磁場onの値を引き継がない。すでにあるconfは自動で書き換えない。
+
