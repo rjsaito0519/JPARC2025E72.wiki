@@ -413,3 +413,8 @@ PHCは「補正更新済み、評価用decode未完了」で中断する場合�
 今回の2208–2213共有Hodoは、cw08停止を仮定するユーザー指定によりcw06へ引き継いだ。未評価の第4round定数を退避し、第3roundから第4roundを再実行。cw03/cw08を除いた5ノードで分割decodeが進み、最終QAのSlack送信まで完了した。その後cw08へ再接続し、boot IDの変更と旧PIDの消失から再起動・旧処理終了も確認した。判断時の「停止仮定」の記録は書き換えず、後日の確認を別記録に保存している。
 
 旧バージョンや直接起動したnative処理は新しい世代確認を持たないため、停止仮定の引き継ぎは明示的な運用判断である。SSH不通だけで常時自動切替する機能ではない。関連348件の回帰テストに加え、cw06での実ジョブ進行、独立した出力ROOT、Slackボット・監視、最終QA送信を確認した。
+## Native較正の実行バイナリ固定
+
+Native recovery execution context がある較正では、`create_runlist.py` が `common.lib.calib_binary_pin` を通して analyzer 実行ファイルを実行単位で固定する。初回 binding は実体の安定コピーを作った後、空でないこと、shebang script または妥当な ELF であることを確認する。ELF は識別子・header、program/section table、file-backed segment/section の範囲を確認し、検査を通らない初回入力は runlist 作成前に失敗させる。同じ実行 identity の後続段階は保存した content-addressed copy を検証して再利用するため、グローバル `bin` の差し替えに影響されない。Native execution context のない手動 runlist は従来の指定パスを維持する。
+
+この固定は変更後に生成する runlist から有効になる。既に生成済みの runlist や稼働中 worker は変更しないため、移行のために停止・再起動しない。
