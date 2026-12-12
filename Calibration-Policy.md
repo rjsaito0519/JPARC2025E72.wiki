@@ -54,6 +54,12 @@
 
 4runともKaon、0.735 GeV/cであり、元台帳の用途記載とtrigger説明を合わせてphysics runと確認しました。参照移行後もHodoグループの構成・QA・承認には触れません。
 
+## 参照較正の設定確認（2026-12-12）
+
+参照元のDC/D5値を使うrunでも、TDC窓などrun固有の設定を保つため、生成するBcIn・BcOut・D5のconfは対象run自身の`UserParam_runNNNNN`を指定します。参照元のUserParamを使った旧confは準備済みとして扱わず、native helperで検証し直します。
+
+既存のprepared参照で参照元QAが現在の状態でない場合や、保存済みconf・parameterの版が記録と一致しない場合は、参照の適用状態を「要確認」として扱います。承認記録を自動更新したり、照合条件を緩めたり、参照元を自動で再較正したりしません。再較正しないと決めたrunの判断も維持します。
+
 ## 関連する手順
 
 - [Hodoscope-Calibration](Hodoscope-Calibration)
