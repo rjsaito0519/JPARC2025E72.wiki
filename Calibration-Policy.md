@@ -33,6 +33,14 @@
 - 参照はtarget自身の再較正・独立承認ではありません。表示・Slack・台帳では「参照値使用」と参照元runを明記し、target自身がfit・承認済みであるように扱いません。
 - 参照移行時は既存stateと設定を履歴へ保全します。UserParam、Hodo設定、QA、実行lockを無断で消さず、共有元のparameter symlink先を書き換えません。既存D5 matrixがsourceと一致すれば維持し、未作成なら通常手順で作り、異なる既存matrixは上書きしません。
 
+## 完了承認済みD5のDCGEO照合範囲
+
+D5の位置確認はBLC1a/BLC1bとBLC2を使うため、完了承認済みのD5ではDCGEO全体のraw hashではなく、この2範囲の数値fingerprintを照合します。TPC較正でHypTPC部分だけが後日更新されることがあるため、HypTPCだけの変更で過去の完了承認や参照設定を未完了へ戻しません。
+
+この扱いは、保存済みの人手承認QAが示すROOT tokenとDCGEO pinを再確認し、そのROOT内のDCGEOが保存QAのraw hash（16桁または64桁）に一致し、現行DCGEOのBcIn/BcOut scopeがROOT内の値と一致する場合に限ります。scope proof付きsubjectが人に再承認された後も、後続proofのROOT token・埋込DCGEO full hash・BcIn/BcOut fingerprintが署名済みproofと一致する場合は照合を維持します。現行DCGEOが承認QAのraw値へ戻った場合は、同じROOT tokenとraw hashの完全一致を確認して照合します。D5の入力ROOT token、sealed QA、承認journalはそのまま照合します。BLC範囲の値、入力token、QA出力、または承認世代が変わった場合は従来どおり要確認です。新しいROOTやパラメータを過去に承認済みと見なすことはありません。
+
+短時間runのprepared参照では、source pinを保存済みD5承認identityまたは検証済みBcIn初期承認→D5最終承認のchainに結びます。DCGEO artifactにはBcIn/BcOut両scopeを保存し、raw hashが変わっても両scopeが一致し、source承認とchain証跡が再検証できた場合だけ参照状態を維持します。参照先conf、UserParam、D5 matrix、他のparameterは従来どおり個別hashで照合します。再生成した参照記録は旧artifactとsource pinをreconciliation historyへ残します。
+
 ## junk・event slipのPhysics run
 
 - junk・event slipと確認されたPhysics runは、較正対象およびHodo合算から外します。短時間でも、この除外を優先し、近接runのDC/D5値を付けて較正完了とする扱いにはしません。
