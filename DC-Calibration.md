@@ -182,3 +182,12 @@ BLC_DRFTは全48 graphの点数・有限性・時間順序・単調性を検査�
 外部DCレーンを待つD5では、手動モードの途中確認heldをエラー終了にしない。また、Proceed/Refitの決定は一度stoppedとして保存され、gate workerが後からrunningへ戻す。この短い移行状態も、明示的な停止と区別して待機する。どちらの場合もDCの両レーンが実際に承認されるまでD5へ進まない。failed、明示的なStop、停止要求、autoモードでのheldは引き続き進行を止める。承認処理を代行する変更ではない。
 
 これらの状態遷移と停止の優先、既存の較正・QA・共有窓・参照処理を合わせた314件の回帰テストが成功した。通常の分割decode開始と進捗増加、T0 QA PDF送信、ユーザーのProceed後のdrift開始を実運転で確認した。2212のBcOutは、以前0だったdrift hitが今回のdecodeではBLC2a plane0のKで742,155件となり、片側DCDRFT欠落による空入力の解消も確認できた。
+
+
+## drift出力のrun照合と原本保護（2026-12-13）
+
+`run_dcprm.py RUN drift` は、指定したrunと入力ROOTの `run_number` の一致をBLC_DRFT側でも確認する。不一致はQAやparameterの出力前に停止し、`--force` でも回避しない。別runへの誤ったsymlink等を修正してから再試行する。
+
+DCDRFTは同じディレクトリの一時ファイルで更新する。既存ROOTがあればコピーから開始し、開けない既存ファイルをRECREATEで上書きしない。Write・close・再open後の更新graphと既存keyを確認してから、既存の較正ロック内でatomic renameする。更新中の失敗では元ファイルと反対chamberのmapを保持する。失敗を解消するために元ファイルを削除せず、入力と書き込み先の状態を確認する。
+
+対応する実行バイナリも必要であり、更新時は通常のCMake/build.sh経由でBLC_DRFT targetだけをビルドする。共有bin全体のcleanや、無関係なHodo workerの再起動は行わない。
