@@ -1,6 +1,7 @@
 **[[Home]]** · [[Setup]] · [[Decode-and-Runlist]] · [[Calibration-Automation]]
 
 較正運用: [[Calibration-Policy]] · [[Calibration-Resume-Dispatch]] · [[Slack-Bot-Ownership]]
+親state再同期: [[Calibration-Parent-Refresh]]
 台帳同期: [[Run-Ledger-Sync]]
 
 **較正**
