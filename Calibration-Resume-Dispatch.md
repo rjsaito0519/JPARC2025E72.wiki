@@ -50,3 +50,10 @@ Web手直し画面は、旧Web jobに記録されたworkerの実行IDと、現�
 手動モードでstepがrc=0の直後に停止した場合、停止は次stepへのユーザーContinueを意味しません。resumeは保存済みplanと既存の`should_gate_after_step`条件を確認し、確認gateが必要なstepなら同じstepから再実行して、新しいQAと承認待ちを作ります。明示Continue済みのstepは次へ進み、`auto:true`も従来どおりgateを挟みません。PHCは収束・追加確認の判定、D5は既存の収束marker条件を使うため、未収束の反復は従来どおり続きます。
 
 この扱いはstopped/rc=0だけで完了や承認へ進むことを防ぎます。resumeの前にlaneの実worker/leaseと共有パラメータ状態を既存の正規guardで確認してください。`tests/test_resume_manual_gate_safety.py`はholdなし停止、step_gate上のStop、明示Continue、auto、PHC収束前後、D5収束前後を確認します。holdに保存された`step`と`index`が停止stateの現在step/indexに一致しない場合、そのdecisionは古い記録として再開判定に使いません。現在stepのContinueが存在しないため、通常のmanual gate条件に従って同じstepを再実行します。また、現在step/indexに一致する明示的な`step_gate` Stopは、HDPHCの未収束判定より優先し、manual再開で同じroundを再評価します。autoと明示Continueは従来どおり次へ進みます。
+
+## 再開時の実行場所を切り替える（2026-12-13）
+
+別の指示があるまで、新規投入・再投入・再開は`--local`を使います。停止済みlaneは、保存済みのstep列・物理条件・checkpointを保ったまま、`ops.py resume <run> --lane <lane> --local`で実行場所をLSFから`--local`へ切り替えられます。lane専用sessionに残る古い`local`値ではなく、現在の親sessionの運用設定をresume用workerへ渡します。`local`は実行場所だけを選ぶ設定なので、保存済み較正planとの一致判定からは除外します。step列や粒子・forceなどの較正条件が違う場合は、従来どおり再開を拒否します。
+
+lane coordinatorの再開では、子の`iterate_hodo_chain.py`等にも`--local`が渡り、実際の`myrun.py`も`--local`で起動することを実行ログとpreflightで確認します。PEND jobから切り替える場合は、先にnative stop/fenceを確認し、そのexecution IDに属するjobだけを終了させてから再開します。既存の無関係jobは停止しません。
+
