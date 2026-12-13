@@ -57,3 +57,12 @@ Web手直し画面は、旧Web jobに記録されたworkerの実行IDと、現�
 
 lane coordinatorの再開では、子の`iterate_hodo_chain.py`等にも`--local`が渡り、実際の`myrun.py`も`--local`で起動することを実行ログとpreflightで確認します。PEND jobから切り替える場合は、先にnative stop/fenceを確認し、そのexecution IDに属するjobだけを終了させてから再開します。既存の無関係jobは停止しません。
 
+
+
+## Slack状況見出しから現在の確認投稿へ移動する（2026-12-14）
+
+状況見出しの各レーンに、現在の確認・承認投稿へ移動するリンクを表示できます。リンク対象は、native lane状態が現在の未決hold/checkまたは現subjectの最終承認待ちであり、Slack runtime記録の操作キーと投稿時刻が一致する場合だけです。
+
+permalinkのcacheは操作キーだけで再利用しません。同じhold IDの再掲では投稿時刻が更新されるため、Slack channelと`failures[key].ts`の両方に一致したcacheだけを使います。投稿が更新された場合は新しい時刻からpermalinkを取り直します。running、stopped、approvedなどの状態や古いsubjectにはリンクを付けません。
+
+このリンクは案内用であり、操作可否の判定を変更しません。既存のnative click fenceと人手承認を維持します。permalinkはSlack runtime状態にのみ保存し、Git管理の記録には含めません。関連回帰は`tests/test_calib_slack_status.py`です。
