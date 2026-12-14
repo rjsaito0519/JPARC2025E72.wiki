@@ -1,0 +1,10 @@
+.work/
+.private/
+*.log
+*.json
+*.yml
+*.yaml
+*.csv
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md

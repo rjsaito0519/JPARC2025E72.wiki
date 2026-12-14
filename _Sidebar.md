@@ -1,27 +1,9 @@
-**[[Home]]** · [[Setup]] · [[Decode-and-Runlist]] · [[Calibration-Automation]]
-
-較正運用: [[Calibration-Policy]] · [[Calibration-Resume-Dispatch]] · [[Slack-Bot-Ownership]]
-親state再同期: [[Calibration-Parent-Refresh]]
-台帳同期: [[Run-Ledger-Sync]]
-
-**較正**
-
-1. [[TDC-Window]]
-2. [[Hodoscope-Calibration]]
-   - [[Hodo-MIP-Statistics]]
-   - [[BHT-ToT-Median]]
-   - [[HTOF-Calibration]]
-3. [[DC-Calibration]]
-4. [[D5]]
-   - [[D5-Concepts]]
-   - [[D5-Alignment-Method]]
-   - [[D5-BLC1-Alignment]]
-   - [[D5-Momentum-FTOF]]
-   - [[D5-Known-Issues]]
-5. [[TPC-Calibration]]
-   - [[TPC-Calibration-Procedure]]
-   - [[TPC-Calibration-Known-Issues]]
-6. [[TPC-Position-Correction]]
-   - [[TPC-Position-Concepts]]
-   - [[TPC-Position-Procedure]]
-   - [[TPC-Position-Known-Issues]]
+- [Home](Home)
+- [較正の基本概念](Calibration-Concepts)
+- [Hodoscope](Hodoscope-Calibration)
+- [DC](DC-Calibration)
+- [D5](D5)
+- [D5 の補足](D5-Concepts)
+- [TDC window](TDC-Window)
+- [TPC](TPC-Calibration)
+- [TPC 位置](TPC-Position-Concepts)

@@ -1,22 +1,22 @@
-# myanalysis
+# 解析と較正の考え方
 
-E72 ビームラインと TPC の較正の使い方メモ。共通コードは `common/`、表示用は `macro/`、物理ノートは analyzer `docs/`（この wiki が手順の正本）。
+検出器の観測値から物理量を再構成し、その信頼性を評価するための基本的な考え方をまとめます。較正、飛跡再構成、品質評価を結びつけて解析結果を理解します。
+
+## 概念の道筋
 
 ```mermaid
 flowchart LR
-    W(TDC window) --> H(Hodo) --> C(DC) --> D(D5)
-    D -. 未収束 .-> C
+  A[条件のそろったデータ] --> B[検出器応答の較正]
+  B --> C[位置・時刻・運動量の再構成]
+  C --> D[独立な品質評価]
+  D --> E[不確かさと由来の記録]
 ```
 
-| 段 | 順番 | ページ |
-|---|---|---|
-| window | ブラウザ版（`~/tdcwin.sh`）か `set_tdc_window.py` | [[TDC-Window]] |
-| Hodo | hdprm → t0 → hdphc | [[Hodoscope-Calibration]] |
-| HTOF | run ごとの TPCPRM → helix → (Hodo → HTOF の DST → htof) × 3 → BH2 の time0_seg → × 2 | [[HTOF-Calibration]] |
-| DC | t0 → drift → resi ⇄ reso | [[DC-Calibration]] |
-| D5 | ref ⇄ pos、運動量は FTOF | [[D5]] |
-| TPC | phase ⇄ offset、drift、gain | [[TPC-Calibration]]（[[TPC-Calibration-Procedure]]、[[TPC-Calibration-Known-Issues]]） |
-| TPC 位置 | 残差 → 運動量を緩く拘束 → HSFLDCALIB | [[TPC-Position-Correction]] |
-| 自動化 | 1 run の iterate / YAML dispatch | [[Calibration-Automation]] |
+## 各検出器
 
-1 段の形: `create_runlist.py`（conf・runlist）→ `myrun.py`（decode）→ `run_*.py`（fit → param 更新）。suffix と param の決まり方は [[Decode-and-Runlist]]。反復の薄いラッパは [[Calibration-Automation]]。
+- [較正の基本概念](Calibration-Concepts)
+- [Hodoscope の較正](Hodoscope-Calibration)
+- [DC の較正](DC-Calibration)
+- [D5 の概念](D5) / [D5 の補足](D5-Concepts)
+- [TDC window](TDC-Window)
+- [TPC の較正](TPC-Calibration) / [TPC 位置の概念](TPC-Position-Concepts)
