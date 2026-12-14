@@ -69,6 +69,12 @@ D5の位置確認はBLC1a/BLC1bとBLC2を使うため、完了承認済みのD5�
 
 既存のprepared参照で参照元QAが現在の状態でない場合や、保存済みconf・parameterの版が記録と一致しない場合は、参照の適用状態を「要確認」として扱います。承認記録を自動更新したり、照合条件を緩めたり、参照元を自動で再較正したりしません。再較正しないと決めたrunの判断も維持します。
 
+## HodoグループとDC/D5参照元が異なる場合（2026-12-14）
+
+短時間runのBcIn・BcOut・D5参照元と、対象runが属するHodoグループの代表runは別々に解決します。参照runlistのconfは、承認済みHodo代表のHDPRM/HDPHC、DC/D5参照元のDCGEO/DCTDC/DCDRFT、対象run自身のUserParamを指定します。D5 matrixは従来どおりsourceとの一致を確認します。対象runが有効なHodoグループに属し、代表の承認・採用parameterを検証できない場合はexample parameterへ黙ってフォールバックせず、準備を止めます。
+
+参照記録のHodo pinは、Hodo groupの承認scope、代表の現在の人手承認subject、承認済みHDPRM/HDPHCの実hashで作ります。group YAMLのpathとraw hashは監査情報として残しますが、コメントや無関係なDEFAULT変更だけで参照を無効にしません。groupのrun membership・代表・particle・承認subject・採用parameterが変わった場合は再照合が必要です。参照準備はconfと参照metadataだけを更新し、Hodo fitや承認を新しく作りません。
+
 ## 関連する手順
 
 - [Hodoscope-Calibration](Hodoscope-Calibration)
