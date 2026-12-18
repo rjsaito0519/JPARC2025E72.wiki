@@ -1,7 +1,32 @@
 # TPC の較正
 
-TPC では、パッドの電荷応答と時間応答を整え、ドリフト時間から位置を求めます。時間の原点、ドリフト速度、電荷応答を別の要素として扱い、それぞれが再構成へ与える影響を確認します。
+TPCでは、電荷と時刻の応答を整え、ドリフト時間からhit位置を求めます。時間原点、時間と距離の対応、電荷応答、位置補正を分けて扱います。
 
-時間応答の補正は、検出器の時計やパッドごとのずれを含みます。ドリフト変換は、電場や位置に依存する応答を反映し、残差の分布だけでなく、位置や層に伴う相関も確認します。
+## 入力と補正の関係
 
-電荷応答は、同じ種類の粒子や既知のエネルギー損失の特徴を利用して比較します。統計的不確かさと、粒子種・入射条件・検出器内の位置による系統的不確かさを分けて評価します。位置の補正概念は[TPC 位置の概念](TPC-Position-Concepts)を参照してください。
+| 要素 | 主な観測量 | 評価するもの |
+|---|---|---|
+| 時間オフセット | 時刻・時間差・位置との相関 | チャンネル間の時間原点 |
+| ドリフト変換 | 時刻と参照位置の関係 | 時間から距離への変換 |
+| ゲイン | 電荷分布・エネルギー損失に関する分布 | パッド間の相対応答 |
+| 位置補正 | hitと飛跡の残差 | 空間的な偏り |
+
+時間原点のずれとドリフト変換のずれでは、位置に現れる依存性が異なります。中心のずれだけでなく、時間・ドリフト位置に伴う傾きも確認します。
+
+## QAで見ること
+
+電荷は粒子種、通過距離、入射角、通過領域などにも依存します。同じ種類の試料や比較可能な条件を選び、単純な電荷の差とゲインの差を区別します。全体分布が揃っても、パッドや領域ごとの偏りが残る場合があります。
+
+時間・位置のQAでは、平均的な残差と空間依存を合わせて読みます。統計の少ない領域や未測定の領域では、測定のある場所と同じ精度を保証できません。補正の適用範囲と不確かさも結果の一部です。
+
+## 公開コードとの対応
+
+| 処理 | 主な実装 |
+|---|---|
+| 時間オフセット | [tpc_time_offset_calib.cpp](https://github.com/rjsaito0519/JPARC2025E72/blob/main/calibration/src/tpc_time_offset_calib.cpp) |
+| ドリフト変換 | [tpc_drift_calib.cpp](https://github.com/rjsaito0519/JPARC2025E72/blob/main/calibration/src/tpc_drift_calib.cpp) |
+| 電荷応答の較正 | [tpc_gain_calib.cpp](https://github.com/rjsaito0519/JPARC2025E72/blob/main/calibration/src/tpc_gain_calib.cpp) |
+| hit位置の較正 | [tpc_pos_calib.cpp](https://github.com/rjsaito0519/JPARC2025E72/blob/main/calibration/src/tpc_pos_calib.cpp) |
+| エネルギー損失を用いた評価 | [tpc_dedx_pid_calib.cpp](https://github.com/rjsaito0519/JPARC2025E72/blob/main/analysis/src/tpc_dedx_pid_calib.cpp) |
+
+位置補正の反復と独立検証は[TPC位置の補正概念](TPC-Position-Concepts)を参照してください。
